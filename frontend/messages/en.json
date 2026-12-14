@@ -1,0 +1,97 @@
+{
+  "metadata": {
+    "title": "VibeCheck",
+    "description": "A directory of free concerts you can register for. Reserve a seat before the quota fills."
+  },
+  "badges": {
+    "free": "Free",
+    "full": "Full",
+    "registrationClosed": "Registration closed",
+    "featured": "Featured",
+    "past": "Past"
+  },
+  "events": {
+    "spotsLeft": "{count} seats left",
+    "registered": "{count} of {capacity} registered"
+  },
+  "validation": {
+    "required": "This field is required",
+    "email": "Enter a valid email address",
+    "phone": "Enter a valid phone number",
+    "minLength": "Must be at least {min} characters",
+    "maxLength": "Must be at most {max} characters",
+    "min": "Must be at least {min}",
+    "max": "Must be at most {max}",
+    "invalid": "This value is invalid"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFound": "We couldn't find that page.",
+    "eventNotFound": "We couldn't find that concert."
+  },
+  "localeSwitcher": {
+    "label": "Language",
+    "th": "ไทย",
+    "en": "English",
+    "home": "Back to home"
+  },
+  "nav": {
+    "home": "Home",
+    "event": "Event",
+    "register": "Register",
+    "open": "Open menu",
+    "close": "Close menu",
+    "primary": "Primary"
+  },
+  "homePage": {
+    "details": "View details",
+    "register": "Register",
+    "aboutTitle": "Great Live Music, Open to All",
+    "aboutLead": "Every live performance carries its own magic. VibeCheck curates free-entry stages to bring artists and audiences closer together.",
+    "aboutDetail": "Simply choose the concert you want to experience, register in a few quick steps, and claim your entry pass ahead of the crowd.",
+    "upcoming": "Upcoming events",
+    "viewAll": "View all events",
+    "explore": "Explore all events",
+    "contact": "Contact the team",
+    "kicker": "Free Concert",
+    "freeShort": "Free",
+    "countdown": "Countdown to showtime",
+    "days": "Days",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "seconds": "Seconds",
+    "started": "This show has started",
+    "registerNote": "This show is free. Register to reserve one of the {count} seats still open."
+  },
+  "footerNav": {
+    "menu": "Menu",
+    "visit": "Address",
+    "explore": "Explore",
+    "contact": "Contact",
+    "social": "Social",
+    "email": "Email",
+    "phone": "Phone"
+  },
+  "eventsPage": {
+    "title": "All Events",
+    "subtitle": "Free standing-room concerts, with no ticket price.\nPick a show and register before the quota fills.",
+    "statusLabel": "Event status",
+    "upcoming": "Upcoming Events",
+    "past": "Past Events",
+    "searchLabel": "Search events",
+    "searchPlaceholder": "Search by name, artist, or place",
+    "categoryLabel": "Category",
+    "categories": {
+      "all": "All Categories",
+      "live": "Live music",
+      "concert": "Concert",
+      "workshop": "Workshop",
+      "community": "Community event"
+    },
+    "resultCount": "{count, plural, one {# event} other {# events}}",
+    "empty": "No events match your search or filters.",
+    "emptyTab": "No events in this tab yet.",
+    "reset": "Reset filters",
+    "loadMore": "Load more"
+  }
+}
