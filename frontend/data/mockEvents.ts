@@ -18,7 +18,7 @@ export const mockEvents = [
     excerpt_th: "คอนเสิร์ตส่งท้ายปีริมแม่น้ำ วงอินดี้และนักร้องรับเชิญ เข้าฟรี",
     excerpt_en: "A year-end riverside concert with indie bands and guest vocalists. Free entry.",
     description_th:
-      "คอนเสิร์ตส่งท้ายปีบนลานริมแม่น้ำเจ้าพระยา มีวงอินดี้และนักร้องรับเชิญสลับขึ้นเวที เข้าชมฟรี แต่ต้องลงทะเบียนเพื่อรับที่นั่ง",
+      "คอนเสิร์ตส่งท้ายปีบนลานริมแม่น้ำเจ้าพระยา มีวงอินดี้และนักร้องรับเชิญสลับขึ้นเวที ชมฟรี แต่ต้องลงทะเบียนเพื่อรับที่นั่ง",
     description_en:
       "A year-end concert on the Chao Phraya riverside lawn, with indie bands and guest vocalists. Entry is free, and a seat requires registration.",
     cover_image: cover("photo-1470229722913-7c0e2dbbafd3"),
@@ -353,7 +353,7 @@ export const mockEvents = [
     title_en: "Bangkok City Pop",
     excerpt_th: "คอนเสิร์ตซิตี้ป็อปแบบยืนชมกับวงเนออนไลน์ ไม่มีค่าบัตร",
     excerpt_en: "A standing-room city-pop concert with Neon Line. No ticket price.",
-    description_th: "วงเนออนไลน์เล่นซิตี้ป็อปบนลานเปิด เข้าชมฟรีแบบยืนชม",
+    description_th: "วงเนออนไลน์เล่นซิตี้ป็อปบนลานเปิด ชมฟรีแบบยืนชม",
     description_en: "Neon Line plays city pop on an open lawn. Entry is free, standing room.",
     cover_image: cover("photo-1470229722913-7c0e2dbbafd3"),
     start_at: "2027-04-04T18:30:00+07:00",

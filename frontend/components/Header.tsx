@@ -69,7 +69,7 @@ export function Header({
   return (
     <header className="sticky inset-x-0 top-0 z-50 w-full rounded-none bg-plum text-white">
       <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:justify-normal lg:px-8 min-[1440px]:px-12">
-        <div className="flex min-w-0 items-center justify-self-start">
+        <div className="relative z-10 flex min-w-0 items-center justify-self-start">
           <Logo name={brand} priority />
         </div>
 

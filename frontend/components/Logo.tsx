@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
-import { Link } from "@/i18n/navigation";
+import Link from "next/link";
+import { useLocale } from "next-intl";
 
 export function Logo({
   name,
@@ -10,10 +13,14 @@ export function Logo({
   priority?: boolean;
   large?: boolean;
 }) {
+  const locale = useLocale();
   const label = name.trim() || "VibeCheck";
 
   return (
-    <Link href="/" className="inline-flex min-h-11 shrink-0 items-center">
+    <Link
+      href={`/${locale}`}
+      className="relative z-10 inline-flex min-h-11 shrink-0 items-center"
+    >
       <Image
         src="/images/vibecheck-logo.png"
         alt={label}

@@ -6,7 +6,7 @@ const detailsClass =
   "inline-flex min-h-11 items-center justify-center rounded-full border border-coral bg-white px-3.5 text-sm font-semibold tracking-normal whitespace-nowrap text-primary transition-[background-color,color,border-color] duration-300 hover:border-primary hover:bg-primary hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral";
 
 const registerClass =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-primary bg-primary px-3.5 text-sm font-semibold tracking-normal whitespace-nowrap text-white transition-[background-color,color,border-color] duration-300 hover:bg-white hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-[#5B1D48] px-3.5 text-sm font-semibold tracking-normal whitespace-nowrap text-white transition-colors duration-300 hover:bg-[#6D2253] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B1D48]";
 
 const statusClass =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-[#F6C89F] px-3.5 text-center text-sm font-semibold leading-snug tracking-normal text-[#3B102E]";
@@ -37,21 +37,21 @@ export function EventCard({
   canRegister: boolean;
 }) {
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-[0_16px_40px_-28px_rgba(91,29,72,0.4)]">
-      <div className="relative aspect-[4/3] overflow-hidden bg-background">
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <div className="group relative aspect-[4/3] overflow-hidden bg-background">
         <Image
           src={image}
           alt=""
           fill
           sizes="(min-width: 1440px) 25vw, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-          className="object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
         <span className="absolute top-3 left-3 rounded-full bg-[#22C55E] px-3 py-1 text-xs font-semibold tracking-normal whitespace-nowrap text-white">
           {badge}
         </span>
       </div>
       <div className="mt-4 flex flex-1 flex-col gap-4 px-4 pb-4 text-left sm:px-5 sm:pb-5">
-        <h2 className="text-xl font-bold tracking-normal text-balance text-[#1E1B24] sm:text-2xl">
+        <h2 className="text-xl leading-relaxed font-bold tracking-normal text-balance text-[#1E1B24] sm:text-2xl">
           {title}
         </h2>
         <div className="space-y-2 text-sm leading-relaxed tracking-normal text-[#4B4652]">
