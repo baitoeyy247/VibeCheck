@@ -1,6 +1,8 @@
 import { Calendar, MapPin, Users } from "lucide-react";
 import Image from "next/image";
+import { RegisterButton } from "@/components/registration/RegisterModal";
 import { Link } from "@/i18n/navigation";
+import type { RegisterEventOption } from "@/lib/registerEvent";
 
 const detailsClass =
   "inline-flex min-h-11 items-center justify-center rounded-full border border-coral bg-white px-3.5 text-sm font-semibold text-primary transition-[background-color,color,border-color] duration-300 hover:border-primary hover:bg-primary hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral";
@@ -16,9 +18,9 @@ export function UpcomingEvent({
   badge,
   meta,
   detailsHref,
-  registerHref,
   detailsLabel,
   registerLabel,
+  registration,
 }: {
   title: string;
   image: string;
@@ -27,9 +29,9 @@ export function UpcomingEvent({
   badge: string;
   meta: string;
   detailsHref: string;
-  registerHref: string;
   detailsLabel: string;
   registerLabel: string;
+  registration: RegisterEventOption;
 }) {
   return (
     <article className="flex h-full flex-col">
@@ -67,9 +69,9 @@ export function UpcomingEvent({
           <Link href={detailsHref} className={detailsClass}>
             {detailsLabel}
           </Link>
-          <Link href={registerHref} className={registerClass}>
+          <RegisterButton event={registration} className={registerClass}>
             {registerLabel}
-          </Link>
+          </RegisterButton>
         </div>
       </div>
     </article>

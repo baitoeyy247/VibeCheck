@@ -8,6 +8,7 @@ import { HeroBanner } from "@/components/home/HeroBanner";
 import { UpcomingEvent } from "@/components/home/UpcomingEvent";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Shell } from "@/components/Shell";
+import { canRegisterForEvent } from "@/lib/eventPhase";
 import { nextUpcomingEvents, seatsRemaining } from "@/lib/events";
 import { formatEventWhen } from "@/lib/formatEventWhen";
 import { pickLocalized, siteContentValue } from "@/lib/localized";
@@ -59,7 +60,15 @@ export default async function HomePage() {
                 image: featured.cover_image,
                 startsAt: featured.start_at,
                 detailsHref: `/events/${featured.slug}`,
-                registerHref: `/events/${featured.slug}#register`,
+                registration: canRegisterForEvent(featured)
+                  ? {
+                      slug: featured.slug,
+                      title: pickLocalized(featured, "title", locale),
+                      when: when(featured.start_at, featured.end_at),
+                      location: pickLocalized(featured, "location", locale),
+                      seatsRemaining: seatsRemaining(featured),
+                    }
+                  : null,
               }
             : null
         }
@@ -83,9 +92,15 @@ export default async function HomePage() {
                   badge={badges("free")}
                   meta={eventsCopy("spotsLeft", { count: seatsRemaining(event) })}
                   detailsHref={`/events/${event.slug}`}
-                  registerHref={`/events/${event.slug}#register`}
                   detailsLabel={home("details")}
                   registerLabel={home("register")}
+                  registration={{
+                    slug: event.slug,
+                    title: pickLocalized(event, "title", locale),
+                    when: when(event.start_at, event.end_at),
+                    location: pickLocalized(event, "location", locale),
+                    seatsRemaining: seatsRemaining(event),
+                  }}
                 />
               </StaggerItem>
             ))}

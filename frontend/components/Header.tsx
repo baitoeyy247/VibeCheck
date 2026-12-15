@@ -12,15 +12,9 @@ import { useLenis } from "lenis/react";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const registerClass =
-  "inline-flex items-center justify-center rounded-full bg-[#F3817A] px-6 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-[background-color,transform] duration-300 hover:bg-[#F7A099] motion-safe:hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "inline-flex items-center justify-center rounded-full bg-[#F3817A] px-6 py-2.5 text-sm font-semibold tracking-normal whitespace-nowrap text-white transition-[background-color,transform] duration-300 hover:bg-[#F7A099] motion-safe:hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
-export function Header({
-  brand,
-  registerHref,
-}: {
-  brand: string;
-  registerHref: string;
-}) {
+export function Header({ brand }: { brand: string }) {
   const t = useTranslations("nav");
   const localeSwitcher = useTranslations("localeSwitcher");
   const locale = useLocale();
@@ -84,7 +78,7 @@ export function Header({
 
         <div className="hidden items-center justify-end gap-3 justify-self-end lg:flex">
           <LocaleSwitch pathname={pathname} locale={locale} label={localeSwitcher("label")} />
-          <Link href={registerHref} className={registerClass}>
+          <Link href="/contact" className={registerClass}>
             {t("register")}
           </Link>
         </div>
@@ -165,7 +159,7 @@ export function Header({
               <LocaleSwitch pathname={pathname} locale={locale} label={localeSwitcher("label")} />
             </div>
             <div className="mt-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <Link href={registerHref} onClick={close} className={`${registerClass} w-full`}>
+              <Link href="/contact" onClick={close} className={`${registerClass} w-full`}>
                 {t("register")}
               </Link>
             </div>

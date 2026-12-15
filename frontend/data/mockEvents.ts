@@ -18,9 +18,9 @@ export const mockEvents = [
     excerpt_th: "คอนเสิร์ตส่งท้ายปีริมแม่น้ำ วงอินดี้และนักร้องรับเชิญ เข้าฟรี",
     excerpt_en: "A year-end riverside concert with indie bands and guest vocalists. Free entry.",
     description_th:
-      "คอนเสิร์ตส่งท้ายปีบนลานริมแม่น้ำเจ้าพระยา มีวงอินดี้และนักร้องรับเชิญสลับขึ้นเวที ชมฟรี แต่ต้องลงทะเบียนเพื่อรับที่นั่ง",
+      "<p>คอนเสิร์ตส่งท้ายปีบนลานริมแม่น้ำเจ้าพระยา มีวงอินดี้และนักร้องรับเชิญสลับขึ้นเวที <strong>ชมฟรี</strong> แต่ต้องลงทะเบียนเพื่อรับที่นั่ง</p><h2>ในงานนี้มีอะไร</h2><ul><li>วงอินดี้หลายชุดสลับขึ้นเวที</li><li>นักร้องรับเชิญช่วงไฮไลต์</li><li>ที่ยืนชมริมแม่น้ำ ตามโควตาของงาน</li></ul><p>ดูทางเข้าลานได้ที่ <a href=\"https://www.google.com/maps/search/?api=1&query=ICONSIAM%20Bangkok\">ไอคอนสยาม</a></p>",
     description_en:
-      "A year-end concert on the Chao Phraya riverside lawn, with indie bands and guest vocalists. Entry is free, and a seat requires registration.",
+      "<p>A year-end concert on the Chao Phraya riverside lawn, with indie bands and guest vocalists. <strong>Entry is free</strong>, and a seat requires registration.</p><h2>On the night</h2><ul><li>Several indie bands</li><li>Guest vocalists for the headline set</li><li>Standing room by the river, within the event quota</li></ul><p>Find the lawn entrance at <a href=\"https://www.google.com/maps/search/?api=1&query=ICONSIAM%20Bangkok\">ICONSIAM</a>.</p>",
     cover_image: cover("photo-1470229722913-7c0e2dbbafd3"),
     start_at: "2026-12-31T19:00:00+07:00",
     end_at: "2026-12-31T22:00:00+07:00",

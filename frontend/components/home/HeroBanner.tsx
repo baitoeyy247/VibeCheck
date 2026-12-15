@@ -5,8 +5,10 @@ import { Calendar, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Countdown } from "@/components/home/Countdown";
+import { RegisterButton } from "@/components/registration/RegisterModal";
 import { Shell } from "@/components/Shell";
 import { Link } from "@/i18n/navigation";
+import type { RegisterEventOption } from "@/lib/registerEvent";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -25,7 +27,7 @@ type FeaturedEvent = {
   image: string;
   startsAt: string;
   detailsHref: string;
-  registerHref: string;
+  registration: RegisterEventOption | null;
 };
 
 export function HeroBanner({ event }: { event: FeaturedEvent | null }) {
@@ -113,9 +115,11 @@ export function HeroBanner({ event }: { event: FeaturedEvent | null }) {
                 <Link href={event.detailsHref} className={detailsButton}>
                   {t("details")}
                 </Link>
-                <Link href={event.registerHref} className={registerButton}>
-                  {t("register")}
-                </Link>
+                {event.registration ? (
+                  <RegisterButton event={event.registration} className={registerButton}>
+                    {t("register")}
+                  </RegisterButton>
+                ) : null}
               </motion.div>
             ) : null}
           </motion.div>

@@ -38,7 +38,7 @@
   "nav": {
     "home": "Home",
     "event": "Event",
-    "register": "Register",
+    "register": "Contact Us",
     "open": "Open menu",
     "close": "Close menu",
     "primary": "Primary"
@@ -62,6 +62,10 @@
     "seconds": "Seconds",
     "started": "This show has started",
     "registerNote": "This show is free. Register to reserve one of the {count} seats still open."
+  },
+  "contactPage": {
+    "title": "Contact us",
+    "intro": "Reach the VibeCheck team using the details below."
   },
   "footerNav": {
     "menu": "Menu",
@@ -93,5 +97,54 @@
     "emptyTab": "No events in this tab yet.",
     "reset": "Reset filters",
     "loadMore": "Load more"
+  },
+  "eventDetail": {
+    "timeLocation": "Time & Location",
+    "backToEvents": "Back to all events",
+    "openMaps": "Open Google Maps",
+    "statusUpcoming": "Upcoming",
+    "statusPast": "Past",
+    "statusFull": "Full",
+    "statusClosed": "Registration closed",
+    "statusFullNote": "This event is full, so registration is closed.",
+    "statusClosedNote": "Registration is closed.",
+    "statusPastNote": "This event has ended, so registration is closed.",
+    "mapLabel": "Venue map",
+    "relatedTitle": "Other events"
+  },
+  "registrationErrors": {
+    "duplicate_email": "This email is already registered for this event.",
+    "quota_full": "This event is at capacity.",
+    "registration_closed": "Registration is closed.",
+    "event_past": "This event has already ended.",
+    "consent_required": "Please give consent before submitting.",
+    "invalid": "Some details are invalid."
+  },
+  "registerModal": {
+    "title": "Register",
+    "close": "Close",
+    "event": "Event",
+    "chooseEvent": "Choose an event",
+    "noEvents": "No events are open for registration.",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone number",
+    "company": "Company / Institution",
+    "consent": "I consent to use this information for event registration",
+    "seats": "Number of seats",
+    "seatOption": "{count, plural, one {# seat} other {# seats}}",
+    "submit": "Confirm Registration",
+    "submitting": "Sending",
+    "successTitle": "Registration confirmed!",
+    "codeLabel": "Registration code",
+    "codeHint": "Keep this code and take a screenshot to show at the event.",
+    "nameSummary": "Name",
+    "eventSummary": "Event",
+    "seatsSummary": "Seats",
+    "closeWindow": "Close window",
+    "required": "This field is required",
+    "emailInvalid": "Enter a valid email address",
+    "phoneInvalid": "Enter a valid phone number",
+    "seatsInvalid": "Choose no more seats than are still available"
   }
 }

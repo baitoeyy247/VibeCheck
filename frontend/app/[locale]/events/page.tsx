@@ -63,6 +63,7 @@ export default async function EventsPage() {
     category: event.category,
     tab: event.status === "past" ? "past" : "upcoming",
     canRegister: event.status === "upcoming" && seatsRemaining(event) > 0,
+    seatsRemaining: seatsRemaining(event),
     meta: seatLine(
       event,
       (key) => badges(key),

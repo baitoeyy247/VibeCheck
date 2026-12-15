@@ -4,8 +4,8 @@ import { Link } from "@/i18n/navigation";
 import { Shell } from "@/components/Shell";
 
 const columnRule = "lg:border-s lg:border-white/20 lg:px-6 min-[1440px]:px-8";
-const headingClass = "text-xs font-semibold tracking-normal uppercase";
-const copyClass = "text-sm leading-relaxed tracking-normal";
+const headingClass = "text-sm leading-relaxed font-bold tracking-normal uppercase";
+const copyClass = "text-base leading-relaxed font-medium tracking-normal";
 
 export async function Footer({
   brand,

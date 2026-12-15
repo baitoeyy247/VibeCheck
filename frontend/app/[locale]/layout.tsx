@@ -2,13 +2,18 @@ import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { getFormatter } from "next-intl/server";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { RegisterModalProvider } from "@/components/registration/RegisterModal";
 import { SmoothScrollProvider } from "@/components/SmoothScrollProvider";
 import { routing } from "@/i18n/routing";
+import { canRegisterForEvent } from "@/lib/eventPhase";
+import { seatsRemaining } from "@/lib/events";
+import { formatEventWhen } from "@/lib/formatEventWhen";
 import { fontEn, fontThai } from "@/lib/fonts";
-import { siteContentValue } from "@/lib/localized";
-import { getFeaturedEvent, getSiteContents } from "@/services/api";
+import { pickLocalized, siteContentValue } from "@/lib/localized";
+import { getEvents, getSiteContents } from "@/services/api";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -48,11 +53,23 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [messages, contents, featured] = await Promise.all([
+  const [messages, contents, events, format] = await Promise.all([
     getMessages(),
     getSiteContents(),
-    getFeaturedEvent(),
+    getEvents(),
+    getFormatter(),
   ]);
+  const openEvents = events.filter((event) => canRegisterForEvent(event)).map((event) => ({
+    slug: event.slug,
+    title: pickLocalized(event, "title", locale),
+    when: formatEventWhen(
+      (date, options) => format.dateTime(date, options),
+      event.start_at,
+      event.end_at,
+    ),
+    location: pickLocalized(event, "location", locale),
+    seatsRemaining: seatsRemaining(event),
+  }));
   const brand = siteContentValue(contents, "global", "brand_name", locale);
   const text = (page: string, key: string) => siteContentValue(contents, page, key, locale);
   const socials = [
@@ -73,13 +90,9 @@ export default async function LocaleLayout({
       >
         <NextIntlClientProvider messages={messages}>
           <SmoothScrollProvider>
+            <RegisterModalProvider events={openEvents}>
             <div className="flex min-h-svh flex-col">
-              <Header
-                brand={brand}
-                registerHref={
-                  featured ? `/events/${featured.slug}#register` : "/events"
-                }
-              />
+              <Header brand={brand} />
               <div className="flex-1">{children}</div>
               <Footer
                 brand={brand}
@@ -91,6 +104,7 @@ export default async function LocaleLayout({
                 copyright={text("footer", "copyright")}
               />
             </div>
+            </RegisterModalProvider>
           </SmoothScrollProvider>
         </NextIntlClientProvider>
       </body>

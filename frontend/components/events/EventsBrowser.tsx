@@ -20,6 +20,7 @@ export type EventsListingItem = {
   search: string;
   startAt: number;
   canRegister: boolean;
+  seatsRemaining: number;
 };
 
 const tabs = ["upcoming", "past"] as const;
@@ -69,7 +70,7 @@ export function EventsBrowser({ events }: { events: EventsListingItem[] }) {
         <div
           role="tablist"
           aria-label={t("statusLabel")}
-          className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 ring-1 ring-black/5 sm:inline-grid sm:w-auto"
+          className="inline-grid w-fit max-w-full grid-cols-2 gap-1 rounded-full bg-white p-1 ring-1 ring-black/5"
         >
           {tabs.map((item) => {
             const selected = tab === item;
@@ -82,7 +83,7 @@ export function EventsBrowser({ events }: { events: EventsListingItem[] }) {
                 aria-selected={selected}
                 aria-controls="event-results"
                 onClick={() => setTab(item)}
-                className={`min-h-11 rounded-full px-3 py-2 text-center text-sm leading-snug tracking-normal transition-colors duration-300 sm:px-5 sm:whitespace-nowrap ${
+                className={`rounded-full px-5 py-1.5 text-center text-sm leading-relaxed tracking-normal whitespace-nowrap transition-colors duration-300 md:px-6 md:py-2 md:text-base ${
                   selected
                     ? "bg-[#F6C89F] font-semibold text-[#3B102E]"
                     : "font-medium text-[#5B1D48]/70 hover:text-[#5B1D48]"
@@ -179,6 +180,18 @@ export function EventsBrowser({ events }: { events: EventsListingItem[] }) {
                     detailsLabel={home("details")}
                     registerLabel={home("register")}
                     canRegister={event.canRegister}
+                    registration={
+                      event.canRegister
+                        ? {
+                            slug: event.slug,
+                            title: event.title,
+                            when: event.when,
+                            location: event.location,
+                            seatsRemaining: event.seatsRemaining,
+                          }
+                        : undefined
+                    }
+                    borderless
                   />
                 </motion.li>
               ))}
