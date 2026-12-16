@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { Calendar, MapPin } from "lucide-react";
+import { Calendar, Clock, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Countdown } from "@/components/home/Countdown";
@@ -23,6 +23,7 @@ type FeaturedEvent = {
   excerpt: string;
   when: string;
   location: string;
+  closes: string;
   spots: string;
   image: string;
   startsAt: string;
@@ -96,6 +97,12 @@ export function HeroBanner({ event }: { event: FeaturedEvent | null }) {
                   <MapPin className="mt-0.5 size-4 shrink-0 text-peach" aria-hidden />
                   <span>{event.location}</span>
                 </p>
+                {event.closes ? (
+                  <p className="flex items-start gap-2">
+                    <Clock className="mt-0.5 size-4 shrink-0 text-peach" aria-hidden />
+                    <span>{event.closes}</span>
+                  </p>
+                ) : null}
               </motion.div>
             ) : null}
             {event ? (

@@ -1,3 +1,4 @@
+import { detailPhase } from "@/lib/eventPhase";
 import type { Event, EventStatus } from "@/types/event";
 
 const badgeByStatus = {
@@ -27,9 +28,9 @@ export function seatsRemaining(event: Event) {
   return Math.max(event.capacity - event.registered_count, 0);
 }
 
-export function nextUpcomingEvents(events: Event[], limit = 3) {
+export function nextUpcomingEvents(events: Event[], limit = 3, now?: number) {
   return events
-    .filter((event) => event.status === "upcoming" && !event.is_featured)
+    .filter((event) => !event.is_featured && detailPhase(event, now) !== "past")
     .sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime())
     .slice(0, limit);
 }

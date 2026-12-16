@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { hasLocale } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import Image from "next/image";
@@ -32,69 +33,17 @@ function seatLine(
 }
 
 export default async function EventsPage() {
-  await connection();
-  const now = Date.now();
   const locale = await getLocale();
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
 
-  const [events, badges, eventsCopy, pageCopy, format] = await Promise.all([
-    getEvents(),
-    getTranslations("badges"),
-    getTranslations("events"),
-    getTranslations("eventsPage"),
-    getFormatter(),
-  ]);
-
-  const when = (start: string, end: string) =>
-    formatEventWhen((date, options) => format.dateTime(date, options), start, end);
-  const closes = (closeAt: string) => {
-    const parts = formatRegistrationClose(
-      (date, options) => format.dateTime(date, options),
-      closeAt,
-    );
-    return eventsCopy("registrationCloses", parts);
-  };
-
+  const pageCopy = await getTranslations("eventsPage");
   let title = pageCopy("title").trim();
   if (!title && locale !== "th") {
     const thaiCopy = await getTranslations({ locale: "th", namespace: "eventsPage" });
     title = thaiCopy("title");
   }
-
-  const items: EventsListingItem[] = events.map((event) => {
-    const phase = detailPhase(event, now);
-    const seats = seatsRemaining(event);
-    return {
-      id: event.id,
-      slug: event.slug,
-      title: pickLocalized(event, "title", locale as Locale),
-      when: when(event.start_at, event.end_at),
-      location: pickLocalized(event, "location", locale as Locale),
-      closes: closes(event.registration_close_at),
-      image: event.cover_image,
-      category: event.category,
-      tab: phase === "past" ? "past" : "upcoming",
-      canRegister: phase === "upcoming",
-      seatsRemaining: seats,
-      meta: seatLine(
-        phase,
-        seats,
-        (key) => badges(key),
-        (count) => eventsCopy("spotsLeft", { count }),
-      ),
-      search: [
-        pickLocalized(event, "title", locale as Locale),
-        pickLocalized(event, "excerpt", locale as Locale),
-        pickLocalized(event, "description", locale as Locale),
-        pickLocalized(event, "location", locale as Locale),
-      ]
-        .join(" ")
-        .toLocaleLowerCase(),
-      startAt: new Date(event.start_at).getTime(),
-    };
-  });
 
   return (
     <main className="flex-1 bg-gradient-to-b from-[#FFF3F2] to-[#FBE4E1]">
@@ -118,11 +67,89 @@ export default async function EventsPage() {
         </section>
       </Reveal>
 
-      <section className="py-8 md:py-12 lg:py-14">
-        <Shell>
-          <EventsBrowser events={items} />
-        </Shell>
-      </section>
+      <Suspense fallback={<EventsListingFallback />}>
+        <EventsListing locale={locale} />
+      </Suspense>
     </main>
+  );
+}
+
+async function EventsListing({ locale }: { locale: Locale }) {
+  await connection();
+  // eslint-disable-next-line react-hooks/purity -- request time, after connection()
+  const now = Date.now();
+  const [events, badges, eventsCopy, format] = await Promise.all([
+    getEvents(),
+    getTranslations("badges"),
+    getTranslations("events"),
+    getFormatter(),
+  ]);
+
+  const when = (start: string, end: string) =>
+    formatEventWhen((date, options) => format.dateTime(date, options), start, end);
+  const closes = (closeAt: string) => {
+    const parts = formatRegistrationClose(
+      (date, options) => format.dateTime(date, options),
+      closeAt,
+    );
+    return eventsCopy("registrationCloses", parts);
+  };
+
+  const items: EventsListingItem[] = events.map((event) => {
+    const phase = detailPhase(event, now);
+    const seats = seatsRemaining(event);
+    return {
+      id: event.id,
+      slug: event.slug,
+      title: pickLocalized(event, "title", locale),
+      when: when(event.start_at, event.end_at),
+      location: pickLocalized(event, "location", locale),
+      closes: closes(event.registration_close_at),
+      image: event.cover_image,
+      category: event.category,
+      tab: phase === "past" ? "past" : "upcoming",
+      canRegister: phase === "upcoming",
+      seatsRemaining: seats,
+      meta: seatLine(
+        phase,
+        seats,
+        (key) => badges(key),
+        (count) => eventsCopy("spotsLeft", { count }),
+      ),
+      search: [
+        pickLocalized(event, "title", locale),
+        pickLocalized(event, "excerpt", locale),
+        pickLocalized(event, "description", locale),
+        pickLocalized(event, "location", locale),
+      ]
+        .join(" ")
+        .toLocaleLowerCase(),
+      startAt: new Date(event.start_at).getTime(),
+    };
+  });
+
+  return (
+    <section className="py-8 md:py-12 lg:py-14">
+      <Shell>
+        <EventsBrowser events={items} />
+      </Shell>
+    </section>
+  );
+}
+
+function EventsListingFallback() {
+  return (
+    <section className="py-8 md:py-12 lg:py-14" aria-busy="true">
+      <Shell>
+        <div className="flex flex-col gap-8 md:gap-10">
+          <div className="h-11 w-72 max-w-full rounded-full bg-white" />
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-8 lg:grid-cols-3 lg:gap-10 min-[1440px]:grid-cols-4 min-[1440px]:gap-8">
+            {Array.from({ length: 8 }, (_, index) => (
+              <div key={index} className="aspect-[4/3] bg-white/60" />
+            ))}
+          </div>
+        </div>
+      </Shell>
+    </section>
   );
 }

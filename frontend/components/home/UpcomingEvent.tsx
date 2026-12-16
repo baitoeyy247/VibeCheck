@@ -10,6 +10,9 @@ const detailsClass =
 const registerClass =
   "inline-flex min-h-11 items-center justify-center rounded-full border border-primary bg-primary px-3.5 text-sm font-semibold text-white transition-[background-color,color,border-color] duration-300 hover:bg-white hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
+const statusClass =
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-[#F6C89F] px-3.5 text-center text-sm font-semibold leading-snug tracking-normal text-[#3B102E]";
+
 export function UpcomingEvent({
   title,
   image,
@@ -33,7 +36,7 @@ export function UpcomingEvent({
   detailsHref: string;
   detailsLabel: string;
   registerLabel: string;
-  registration: RegisterEventOption;
+  registration: RegisterEventOption | null;
 }) {
   return (
     <article className="flex h-full flex-col">
@@ -77,9 +80,13 @@ export function UpcomingEvent({
           <Link href={detailsHref} className={detailsClass}>
             {detailsLabel}
           </Link>
-          <RegisterButton event={registration} className={registerClass}>
-            {registerLabel}
-          </RegisterButton>
+          {registration ? (
+            <RegisterButton event={registration} className={registerClass}>
+              {registerLabel}
+            </RegisterButton>
+          ) : (
+            <span className={statusClass}>{meta}</span>
+          )}
         </div>
       </div>
     </article>

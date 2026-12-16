@@ -1,4 +1,5 @@
 import { Calendar, Clock, MapPin, Users } from "lucide-react";
+import { Suspense } from "react";
 import { hasLocale } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -73,7 +74,28 @@ export async function generateMetadata({
   return { title: detail.data.event.title };
 }
 
-export default async function EventDetailPage({
+export default function EventDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense fallback={<EventDetailFallback />}>
+      <EventDetailContent params={params} />
+    </Suspense>
+  );
+}
+
+function EventDetailFallback() {
+  return (
+    <main
+      aria-busy="true"
+      className="min-h-[calc(100svh-3.5rem)] flex-1 bg-[#FCE8E8] md:min-h-[calc(100svh-4rem)]"
+    />
+  );
+}
+
+async function EventDetailContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -144,9 +166,11 @@ export default async function EventDetailPage({
     if (item.phase === "closed") return badges("registrationClosed");
     return eventsCopy("spotsLeft", { count: item.seats_remaining });
   };
+  const bandPad = "py-12 md:py-16";
+  const stickyBandPad = "pt-12 pb-36 md:pt-16 md:pb-16";
 
   return (
-    <main className={`flex-1 ${event.can_register ? "pb-24 md:pb-0" : ""}`}>
+    <main className="flex-1">
       <EventCover src={event.cover_image} />
 
       <section className="bg-[#FCE8E8]">
@@ -276,7 +300,11 @@ export default async function EventDetailPage({
         </Shell>
       </section>
 
-      <section className="bg-gradient-to-b from-[#FFF5F4] via-[#FDECEB] to-[#FBE4E1] py-12 md:py-16">
+      <section
+        className={`bg-gradient-to-b from-[#FFF5F4] via-[#FDECEB] to-[#FBE4E1] ${
+          related.length > 0 || !event.can_register ? bandPad : stickyBandPad
+        }`}
+      >
         <Shell>
           {event.can_register ? (
             <>
@@ -323,7 +351,7 @@ export default async function EventDetailPage({
       </section>
 
       {related.length > 0 ? (
-        <section className="bg-[#FCE8E8] py-12 md:py-16">
+        <section className={`bg-[#FCE8E8] ${event.can_register ? stickyBandPad : bandPad}`}>
           <Shell>
             <h2 className="text-center text-[clamp(1.75rem,3vw,2.75rem)] leading-relaxed font-extrabold tracking-normal text-[#5B1D48]">
               {detail("relatedTitle")}
