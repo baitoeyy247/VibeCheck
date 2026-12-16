@@ -3,6 +3,17 @@ type EventWhenOptions = {
   timeStyle?: "short";
 };
 
+export function formatRegistrationClose(
+  format: (date: Date, options: EventWhenOptions) => string,
+  closeAt: string,
+) {
+  const close = new Date(closeAt);
+  return {
+    date: format(close, { dateStyle: "medium" }),
+    time: format(close, { timeStyle: "short" }),
+  };
+}
+
 export function formatEventWhen(
   format: (date: Date, options: EventWhenOptions) => string,
   start: string,

@@ -12,7 +12,8 @@
   },
   "events": {
     "spotsLeft": "{count} seats left",
-    "registered": "{count} of {capacity} registered"
+    "registered": "{count} of {capacity} registered",
+    "registrationCloses": "Registration closes: {date} · {time}"
   },
   "validation": {
     "required": "This field is required",
@@ -64,8 +65,15 @@
     "registerNote": "This show is free. Register to reserve one of the {count} seats still open."
   },
   "contactPage": {
-    "title": "Contact us",
-    "intro": "Reach the VibeCheck team using the details below."
+    "title": "Contact Us",
+    "subtitle": "If you have any questions or need more information,\nplease feel free to reach out to us via the channels below.",
+    "address": "Address",
+    "contact": "Contact Info",
+    "phone": "Phone",
+    "email": "Email",
+    "hours": "Opening Hours",
+    "social": "Follow Us",
+    "map": "Map"
   },
   "footerNav": {
     "menu": "Menu",

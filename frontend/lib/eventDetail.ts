@@ -12,6 +12,7 @@ export type PublicEvent = {
   cover_image: string;
   start_at: string;
   end_at: string;
+  registration_close_at: string;
   location: string;
   map_url: string;
   capacity: number;
@@ -21,11 +22,11 @@ export type PublicEvent = {
   can_register: boolean;
 };
 
-export function toPublicEvent(eventId: number, locale: Locale): PublicEvent | null {
+export function toPublicEvent(eventId: number, locale: Locale, now?: number): PublicEvent | null {
   const event = mockEvents.find((item) => item.id === eventId);
   if (!event) return null;
   const live = applyLiveCount(event);
-  const phase = detailPhase(live);
+  const phase = detailPhase(live, now);
   return {
     id: live.id,
     slug: live.slug,
@@ -34,6 +35,7 @@ export function toPublicEvent(eventId: number, locale: Locale): PublicEvent | nu
     cover_image: live.cover_image,
     start_at: live.start_at,
     end_at: live.end_at,
+    registration_close_at: live.registration_close_at,
     location: pickLocalized(live, "location", locale),
     map_url: live.map_url,
     capacity: live.capacity,
@@ -44,7 +46,7 @@ export function toPublicEvent(eventId: number, locale: Locale): PublicEvent | nu
   };
 }
 
-export function eventDetailPayload(slug: string, locale: Locale) {
+export function eventDetailPayload(slug: string, locale: Locale, now?: number) {
   const current = mockEvents.find((item) => item.slug === slug);
   if (!current) return null;
 
@@ -52,17 +54,17 @@ export function eventDetailPayload(slug: string, locale: Locale) {
   const ranked = others
     .map((item) => ({ item, live: applyLiveCount(item) }))
     .sort((a, b) => {
-      const aOpen = detailPhase(a.live) === "upcoming" ? 0 : 1;
-      const bOpen = detailPhase(b.live) === "upcoming" ? 0 : 1;
+      const aOpen = detailPhase(a.live, now) === "upcoming" ? 0 : 1;
+      const bOpen = detailPhase(b.live, now) === "upcoming" ? 0 : 1;
       if (aOpen !== bOpen) return aOpen - bOpen;
       return Date.parse(a.item.start_at) - Date.parse(b.item.start_at);
     })
     .slice(0, 3);
 
   return {
-    event: toPublicEvent(current.id, locale),
+    event: toPublicEvent(current.id, locale, now),
     related: ranked
-      .map(({ item }) => toPublicEvent(item.id, locale))
+      .map(({ item }) => toPublicEvent(item.id, locale, now))
       .filter((item): item is PublicEvent => item !== null),
   };
 }

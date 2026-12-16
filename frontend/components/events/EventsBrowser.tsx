@@ -13,6 +13,7 @@ export type EventsListingItem = {
   title: string;
   when: string;
   location: string;
+  closes: string;
   image: string;
   category: EventCategory;
   tab: "upcoming" | "past";
@@ -173,6 +174,7 @@ export function EventsBrowser({ events }: { events: EventsListingItem[] }) {
                     image={event.image}
                     when={event.when}
                     location={event.location}
+                    closes={event.closes}
                     badge={badges("free")}
                     meta={event.meta}
                     detailsHref={`/events/${event.slug}`}

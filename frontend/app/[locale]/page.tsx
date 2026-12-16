@@ -10,7 +10,7 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Shell } from "@/components/Shell";
 import { canRegisterForEvent } from "@/lib/eventPhase";
 import { nextUpcomingEvents, seatsRemaining } from "@/lib/events";
-import { formatEventWhen } from "@/lib/formatEventWhen";
+import { formatEventWhen, formatRegistrationClose } from "@/lib/formatEventWhen";
 import { pickLocalized, siteContentValue } from "@/lib/localized";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -39,6 +39,13 @@ export default async function HomePage() {
   const text = (page: string, key: string) => siteContentValue(contents, page, key, locale);
   const when = (start: string, end: string) =>
     formatEventWhen((date, options) => format.dateTime(date, options), start, end);
+  const closes = (closeAt: string) => {
+    const parts = formatRegistrationClose(
+      (date, options) => format.dateTime(date, options),
+      closeAt,
+    );
+    return eventsCopy("registrationCloses", parts);
+  };
   const highlights = ([1, 2, 3] as const)
     .map((index) => ({
       label: text("about", `point_${index}_label`),
@@ -89,6 +96,7 @@ export default async function HomePage() {
                   image={event.cover_image}
                   when={when(event.start_at, event.end_at)}
                   location={pickLocalized(event, "location", locale)}
+                  closes={closes(event.registration_close_at)}
                   badge={badges("free")}
                   meta={eventsCopy("spotsLeft", { count: seatsRemaining(event) })}
                   detailsHref={`/events/${event.slug}`}

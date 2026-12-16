@@ -12,7 +12,8 @@
   },
   "events": {
     "spotsLeft": "เหลือ {count} ที่นั่ง",
-    "registered": "ลงทะเบียนแล้ว {count} จาก {capacity}"
+    "registered": "ลงทะเบียนแล้ว {count} จาก {capacity}",
+    "registrationCloses": "เปิดรับสมัครถึง {date} · {time}"
   },
   "validation": {
     "required": "กรุณากรอกข้อมูลนี้",
@@ -65,7 +66,14 @@
   },
   "contactPage": {
     "title": "ติดต่อเรา",
-    "intro": "ติดต่อทีมงาน VibeCheck ได้ตามช่องทางด้านล่าง"
+    "subtitle": "หากคุณมีคำถามหรือต้องการสอบถามข้อมูลเพิ่มเติม\nสามารถติดต่อเราได้ทางช่องทางด้านล่างนี้",
+    "address": "ที่อยู่",
+    "contact": "ช่องทางติดต่อ",
+    "phone": "เบอร์โทรศัพท์",
+    "email": "อีเมล",
+    "hours": "เวลาทำการ",
+    "social": "ติดตามเรา",
+    "map": "แผนที่"
   },
   "footerNav": {
     "menu": "เมนู",

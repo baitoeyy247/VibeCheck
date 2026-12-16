@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Users } from "lucide-react";
+import { Calendar, Clock, MapPin, Users } from "lucide-react";
 import Image from "next/image";
 import { RegisterButton } from "@/components/registration/RegisterModal";
 import { Link } from "@/i18n/navigation";
@@ -24,6 +24,7 @@ export function EventCard({
   image,
   when,
   location,
+  closes,
   badge,
   meta,
   detailsHref,
@@ -38,6 +39,7 @@ export function EventCard({
   image: string;
   when: string;
   location: string;
+  closes: string;
   badge: string;
   meta: string;
   detailsHref: string;
@@ -103,6 +105,15 @@ export function EventCard({
             />
             <span>{location}</span>
           </p>
+          {closes ? (
+            <p className="flex items-start gap-2">
+              <Clock
+                className={`mt-0.5 size-4 shrink-0 ${borderless ? "text-[#C96A7B]" : "text-[#AA4465]"}`}
+                aria-hidden
+              />
+              <span>{closes}</span>
+            </p>
+          ) : null}
           <p className="flex items-start gap-2">
             <Users
               className={`mt-0.5 size-4 shrink-0 ${borderless ? "text-[#C96A7B]" : "text-[#AA4465]"}`}

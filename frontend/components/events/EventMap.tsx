@@ -19,7 +19,7 @@ export function EventMap({
   return (
     <aside
       aria-label={mapLabel}
-      className="relative min-h-60 overflow-hidden rounded-2xl border border-[#5B1D48]/15 bg-[#F7EEEC] shadow-sm"
+      className="relative h-[240px] w-full self-start overflow-hidden rounded-none border border-[#5B1D48]/15 bg-[#F7EEEC] shadow-sm sm:h-[280px]"
     >
       {embedSrc ? (
         <iframe
@@ -28,10 +28,10 @@ export function EventMap({
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
-          className="absolute inset-0 h-full w-full border-0"
+          className="absolute inset-0 h-full w-full rounded-none border-0"
         />
       ) : (
-        <div className="relative flex min-h-60 flex-col items-center justify-center gap-4 px-6 py-10 text-center">
+        <div className="relative flex h-full flex-col items-center justify-center gap-4 px-6 py-10 text-center">
           <svg
             aria-hidden
             viewBox="0 0 400 320"

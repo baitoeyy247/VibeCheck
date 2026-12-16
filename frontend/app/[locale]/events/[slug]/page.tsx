@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Users } from "lucide-react";
+import { Calendar, Clock, MapPin, Users } from "lucide-react";
 import { hasLocale } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -13,7 +13,7 @@ import { Shell } from "@/components/Shell";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { fetchFreshJson } from "@/lib/fetchFresh";
-import { formatEventWhen } from "@/lib/formatEventWhen";
+import { formatEventWhen, formatRegistrationClose } from "@/lib/formatEventWhen";
 import type { PublicEvent } from "@/lib/eventDetail";
 import type { DetailPhase } from "@/lib/eventPhase";
 
@@ -108,6 +108,18 @@ export default async function EventDetailPage({
     event.start_at,
     event.end_at,
   );
+  const closesLine = eventsCopy(
+    "registrationCloses",
+    formatRegistrationClose(
+      (date, options) => format.dateTime(date, options),
+      event.registration_close_at,
+    ),
+  );
+  const relatedCloses = (closeAt: string) =>
+    eventsCopy(
+      "registrationCloses",
+      formatRegistrationClose((date, options) => format.dateTime(date, options), closeAt),
+    );
   const start = new Date(event.start_at);
   const end = new Date(event.end_at);
   const dateLabel = format.dateTime(start, {
@@ -192,6 +204,15 @@ export default async function EventDetailPage({
                     {event.location}
                   </p>
                 </div>
+
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FDECEB] text-[#AA4465]">
+                    <Clock className="size-5" aria-hidden />
+                  </span>
+                  <p className="min-w-0 pt-1.5 leading-relaxed font-semibold tracking-normal text-[#1E1B24]">
+                    {closesLine}
+                  </p>
+                </div>
               </div>
 
               <div className="mt-6">
@@ -258,14 +279,19 @@ export default async function EventDetailPage({
       <section className="bg-gradient-to-b from-[#FFF5F4] via-[#FDECEB] to-[#FBE4E1] py-12 md:py-16">
         <Shell>
           {event.can_register ? (
-            <EventRegistrationForm
-              id="register"
-              framed
-              slug={event.slug}
-              eventTitle={event.title}
-              heading={label("form_title")}
-              intro={label("form_intro")}
-            />
+            <>
+              <p className="mb-6 text-center text-base leading-relaxed tracking-normal text-[#5B1D48] md:text-lg">
+                {closesLine}
+              </p>
+              <EventRegistrationForm
+                id="register"
+                framed
+                slug={event.slug}
+                eventTitle={event.title}
+                heading={label("form_title")}
+                intro={label("form_intro")}
+              />
+            </>
           ) : (
             <section
               id="register"
@@ -286,6 +312,9 @@ export default async function EventDetailPage({
                 }`}
               >
                 {event.phase === "upcoming" ? null : detail(phaseNote[event.phase])}
+              </p>
+              <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed tracking-normal text-[#5B1D48] md:text-lg">
+                {closesLine}
               </p>
             </section>
           )}
@@ -311,6 +340,7 @@ export default async function EventDetailPage({
                       item.end_at,
                     )}
                     location={item.location}
+                    closes={relatedCloses(item.registration_close_at)}
                     badge={badges("free")}
                     meta={relatedMeta(item)}
                     detailsHref={`/events/${item.slug}`}
