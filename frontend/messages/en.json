@@ -154,7 +154,8 @@
     "closeWindow": "Close window",
     "required": "This field is required",
     "emailInvalid": "Enter a valid email address",
-    "phoneInvalid": "Enter a valid phone number",
+    "phoneIncomplete": "Enter all 9–10 digits",
+    "phoneInvalid": "Enter a 9–10 digit number starting with 0",
     "seatsInvalid": "Choose from 1 seat up to the seats still available",
     "seatsDecrease": "Decrease seats",
     "seatsIncrease": "Increase seats"

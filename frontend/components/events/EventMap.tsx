@@ -19,7 +19,7 @@ export function EventMap({
   return (
     <aside
       aria-label={mapLabel}
-      className="relative h-[240px] w-full self-start overflow-hidden rounded-none border border-[#5B1D48]/15 bg-[#F7EEEC] shadow-sm sm:h-[280px]"
+      className="relative h-[280px] w-full self-start overflow-hidden rounded-none border border-[#5B1D48]/15 bg-[#F7EEEC] shadow-sm sm:h-[320px] md:h-full md:min-h-0 md:self-stretch"
     >
       {embedSrc ? (
         <iframe

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { normalizePhone, registrationPhonePattern, type RegistrationErrorCode } from "@/lib/registrationSchema";
+import { phoneFieldSchema, phoneInputValue, type RegistrationErrorCode } from "@/lib/registrationSchema";
 
 type SuccessState = {
   name: string;
@@ -151,11 +151,11 @@ export function EventRegistrationForm({
       const schema = z.object({
         full_name: z.string().trim().min(1, t("required")).max(120, t("required")),
         email: z.string().trim().min(1, t("required")).email(t("emailInvalid")).max(120, t("emailInvalid")),
-        phone: z
-          .string()
-          .trim()
-          .min(1, t("required"))
-          .refine((value) => registrationPhonePattern.test(normalizePhone(value)), t("phoneInvalid")),
+        phone: phoneFieldSchema({
+          required: t("required"),
+          incomplete: t("phoneIncomplete"),
+          invalid: t("phoneInvalid"),
+        }),
         company: z.string().trim().max(120, validation("maxLength", { max: 120 })),
         consent: z.boolean().refine((value) => value, t("required")),
         seats: z
@@ -334,10 +334,20 @@ export function EventRegistrationForm({
         <input
           id={`${idPrefix}-phone`}
           type="tel"
-          className={fieldClass}
+          inputMode="numeric"
           autoComplete="tel"
+          maxLength={10}
+          className={fieldClass}
           value={phone}
-          onChange={(change) => setPhone(change.target.value)}
+          aria-invalid={fieldErrors.phone ? true : undefined}
+          onPaste={(paste) => {
+            paste.preventDefault();
+            const text = paste.clipboardData.getData("text");
+            const start = paste.currentTarget.selectionStart ?? phone.length;
+            const end = paste.currentTarget.selectionEnd ?? phone.length;
+            setPhone(phoneInputValue(phone.slice(0, start) + text + phone.slice(end)));
+          }}
+          onChange={(change) => setPhone(phoneInputValue(change.target.value))}
         />
         {fieldErrors.phone ? <p className={errorClass}>{fieldErrors.phone}</p> : null}
       </div>

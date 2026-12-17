@@ -157,7 +157,7 @@ function HighlightItem({
         aria-controls={panelId}
         onClick={() => setOpen((current) => !current)}
       >
-        <span className="text-lg font-semibold text-primary md:text-xl">{item.label}</span>
+        <span className="text-xl font-semibold text-primary sm:text-2xl">{item.label}</span>
         <ChevronDown
           aria-hidden
           className={`size-5 shrink-0 text-primary transition-transform duration-300 motion-reduce:transition-none ${
@@ -175,7 +175,7 @@ function HighlightItem({
           }`}
         >
           <div className="overflow-hidden">
-            <p className="max-w-xl pt-2 text-xl leading-snug font-normal text-balance text-foreground md:text-2xl min-[1440px]:text-[1.75rem]">
+            <p className="max-w-xl pt-2 text-base leading-relaxed font-normal tracking-normal text-balance text-foreground sm:text-lg">
               {item.text}
             </p>
           </div>

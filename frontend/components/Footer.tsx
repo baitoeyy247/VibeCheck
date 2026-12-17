@@ -36,7 +36,7 @@ export async function Footer({
               <Logo name={brand} large />
             </div>
             {description ? (
-              <p className={`max-w-xs text-white/80 whitespace-pre-line ${copyClass}`}>{description}</p>
+              <p className={`mt-4 max-w-xs text-white/80 whitespace-pre-line sm:mt-5 ${copyClass}`}>{description}</p>
             ) : null}
           </div>
 
