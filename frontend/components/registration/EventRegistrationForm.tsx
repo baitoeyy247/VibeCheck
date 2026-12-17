@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { normalizePhone, registrationPhonePattern, type RegistrationErrorCode } from "@/lib/registrationSchema";
 
@@ -12,6 +12,7 @@ type SuccessState = {
   title: string;
   seats: number;
   code: string;
+  duplicateEmail: boolean;
 };
 
 const fieldClass =
@@ -21,12 +22,27 @@ const labelClass = "block text-sm font-semibold leading-relaxed tracking-normal 
 
 const errorClass = "mt-1 text-sm font-medium leading-relaxed tracking-normal text-[#AA4465]";
 
+const arrivalPhrase = "แล้วนำมาแสดงตอนถึงสถานที่";
+
+function FormIntro({ text }: { text: string }) {
+  const index = text.indexOf(arrivalPhrase);
+  if (index < 0) return text;
+  return (
+    <>
+      {text.slice(0, index)}
+      <span className="whitespace-nowrap">{arrivalPhrase}</span>
+      {text.slice(index + arrivalPhrase.length)}
+    </>
+  );
+}
+
 export function EventRegistrationForm({
   id,
   idPrefix = "register",
   framed = false,
   slug,
   eventTitle,
+  seatsRemaining,
   heading,
   intro,
   onClose,
@@ -38,6 +54,7 @@ export function EventRegistrationForm({
   framed?: boolean;
   slug: string;
   eventTitle: string;
+  seatsRemaining: number;
   heading?: string;
   intro?: string;
   onClose?: () => void;
@@ -54,48 +71,128 @@ export function EventRegistrationForm({
   const [phone, setPhone] = useState("");
   const [company, setCompany] = useState("");
   const [consent, setConsent] = useState(false);
+  const [seats, setSeats] = useState(1);
+  const [remaining, setRemaining] = useState(() => Math.max(0, Math.floor(seatsRemaining)));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
+  const [duplicateWarning, setDuplicateWarning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<SuccessState | null>(null);
+  const submittingRef = useRef(false);
+  const lookupSeq = useRef(0);
+  const acknowledgedEmail = useRef("");
+  const seatLocked = locked || remaining < 1;
 
   useEffect(() => {
     onPhaseChange?.(success ? "success" : "form");
   }, [onPhaseChange, success]);
 
+  useEffect(() => {
+    setRemaining(Math.max(0, Math.floor(seatsRemaining)));
+  }, [seatsRemaining]);
+
+  useEffect(() => {
+    setSeats((current) => {
+      if (!Number.isInteger(current) || remaining < 1) return current;
+      return Math.min(current, remaining);
+    });
+  }, [remaining]);
+
+  async function lookupDuplicate(value: string) {
+    const trimmed = value.trim().toLowerCase();
+    const seq = ++lookupSeq.current;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setDuplicateWarning(false);
+      return false;
+    }
+    try {
+      const response = await fetch(
+        `/api/events/${encodeURIComponent(slug)}/registrations?email=${encodeURIComponent(trimmed)}`,
+        { headers: { Accept: "application/json" } },
+      );
+      const payload = (await response.json().catch(() => null)) as { registered?: boolean } | null;
+      if (seq !== lookupSeq.current) return null;
+      const registered = payload?.registered === true;
+      setDuplicateWarning(registered);
+      return registered;
+    } catch {
+      if (seq === lookupSeq.current) setDuplicateWarning(false);
+      return false;
+    }
+  }
+
+  async function refreshAvailability() {
+    try {
+      const response = await fetch(`/api/events/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`, {
+        headers: { Accept: "application/json" },
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        event?: { seats_remaining?: number; can_register?: boolean };
+      } | null;
+      const next = Math.max(0, Math.floor(payload?.event?.seats_remaining ?? 0));
+      const open = payload?.event?.can_register === true && next > 0;
+      setRemaining(open ? next : 0);
+    } catch {
+      return;
+    }
+  }
+
   async function onSubmit(formEvent: React.FormEvent) {
     formEvent.preventDefault();
-    if (locked) {
-      setServerError(errors("quota_full"));
-      return;
-    }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
 
-    const schema = z.object({
-      full_name: z.string().trim().min(1, t("required")).max(120, t("required")),
-      email: z.string().trim().min(1, t("required")).email(t("emailInvalid")).max(120, t("emailInvalid")),
-      phone: z
-        .string()
-        .trim()
-        .min(1, t("required"))
-        .refine((value) => registrationPhonePattern.test(normalizePhone(value)), t("phoneInvalid")),
-      company: z.string().trim().max(120, validation("maxLength", { max: 120 })),
-      consent: z.boolean().refine((value) => value, t("required")),
-    });
-    const parsed = schema.safeParse({ full_name: name, email, phone, company, consent });
-    if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "");
-        if (key && !next[key]) next[key] = issue.message;
-      }
-      setFieldErrors(next);
-      return;
-    }
-
-    setFieldErrors({});
-    setServerError("");
-    setSubmitting(true);
     try {
+      if (seatLocked) {
+        setServerError(errors("quota_full"));
+        return;
+      }
+
+      const schema = z.object({
+        full_name: z.string().trim().min(1, t("required")).max(120, t("required")),
+        email: z.string().trim().min(1, t("required")).email(t("emailInvalid")).max(120, t("emailInvalid")),
+        phone: z
+          .string()
+          .trim()
+          .min(1, t("required"))
+          .refine((value) => registrationPhonePattern.test(normalizePhone(value)), t("phoneInvalid")),
+        company: z.string().trim().max(120, validation("maxLength", { max: 120 })),
+        consent: z.boolean().refine((value) => value, t("required")),
+        seats: z
+          .number({ error: t("seatsInvalid") })
+          .int(t("seatsInvalid"))
+          .min(1, t("seatsInvalid"))
+          .max(remaining, t("seatsInvalid")),
+      });
+      const parsed = schema.safeParse({
+        full_name: name,
+        email,
+        phone,
+        company,
+        consent,
+        seats,
+      });
+      if (!parsed.success) {
+        const next: Record<string, string> = {};
+        for (const issue of parsed.error.issues) {
+          const key = String(issue.path[0] ?? "");
+          if (key && !next[key]) next[key] = issue.message;
+        }
+        setFieldErrors(next);
+        return;
+      }
+
+      setFieldErrors({});
+      setServerError("");
+      const normalizedEmail = parsed.data.email.trim().toLowerCase();
+      const alreadyRegistered = await lookupDuplicate(normalizedEmail);
+      if (alreadyRegistered === null) return;
+      if (alreadyRegistered && acknowledgedEmail.current !== normalizedEmail) {
+        acknowledgedEmail.current = normalizedEmail;
+        setDuplicateWarning(true);
+        return;
+      }
+      setSubmitting(true);
       const response = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -106,12 +203,13 @@ export function EventRegistrationForm({
           phone: parsed.data.phone,
           company: parsed.data.company,
           consent: parsed.data.consent,
+          seats: parsed.data.seats,
           locale,
         }),
       });
       const payload = (await response.json().catch(() => null)) as {
         error?: string;
-        registration?: { code?: string; seats?: number };
+        registration?: { code?: string; seats?: number; duplicate_email?: boolean };
       } | null;
       if (!response.ok || !payload?.registration?.code) {
         const code = payload?.error;
@@ -124,6 +222,10 @@ export function EventRegistrationForm({
           "invalid",
         ];
         setServerError(errors(known.includes(code as RegistrationErrorCode) ? (code as RegistrationErrorCode) : "invalid"));
+        if (code === "quota_full") {
+          await refreshAvailability();
+          router.refresh();
+        }
         return;
       }
       setSuccess({
@@ -131,10 +233,12 @@ export function EventRegistrationForm({
         title: eventTitle,
         seats: payload.registration.seats ?? 1,
         code: payload.registration.code,
+        duplicateEmail: payload.registration.duplicate_email === true,
       });
       window.dispatchEvent(new Event("vc-registered"));
       router.refresh();
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -148,7 +252,9 @@ export function EventRegistrationForm({
       <p className="mt-1 text-[clamp(1.75rem,5vw,2.75rem)] font-extrabold leading-relaxed tracking-normal text-[#5B1D48]">
         {success.code}
       </p>
-      <p className="mx-auto mt-3 max-w-md text-base leading-relaxed tracking-normal text-[#1E1B24]">{t("codeHint")}</p>
+      <p className="mx-auto mt-3 max-w-md text-base leading-relaxed tracking-normal text-[#1E1B24]">
+        {success.duplicateEmail ? t("additionalCodeHint") : t("codeHint")}
+      </p>
       <dl className="mt-5 space-y-3 text-left text-sm leading-relaxed tracking-normal text-[#1E1B24]">
         <div>
           <dt className="font-semibold text-[#5B1D48]">{t("nameSummary")}</dt>
@@ -200,9 +306,26 @@ export function EventRegistrationForm({
           className={fieldClass}
           autoComplete="email"
           value={email}
-          onChange={(change) => setEmail(change.target.value)}
+          onChange={(change) => {
+            lookupSeq.current += 1;
+            setEmail(change.target.value);
+            setDuplicateWarning(false);
+            acknowledgedEmail.current = "";
+          }}
+          onBlur={(blurEvent) => {
+            const value = blurEvent.target.value;
+            void lookupDuplicate(value).then((registered) => {
+              if (registered === null) return;
+              acknowledgedEmail.current = registered ? value.trim().toLowerCase() : "";
+            });
+          }}
         />
         {fieldErrors.email ? <p className={errorClass}>{fieldErrors.email}</p> : null}
+        {duplicateWarning ? (
+          <p role="status" className="mt-1 text-sm font-medium leading-relaxed tracking-normal text-[#9A5B2F]">
+            {t("duplicateWarning")}
+          </p>
+        ) : null}
       </div>
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-phone`}>
@@ -231,6 +354,57 @@ export function EventRegistrationForm({
         />
         {fieldErrors.company ? <p className={errorClass}>{fieldErrors.company}</p> : null}
       </div>
+      <div>
+        <label className={labelClass} htmlFor={`${idPrefix}-seats`}>
+          {t("seats")} <span aria-hidden>*</span>
+        </label>
+        <div className="mt-1 flex h-11 items-center overflow-hidden rounded-xl border border-black/10 bg-white focus-within:border-[#AA4465] focus-within:ring-2 focus-within:ring-[#AA4465]/25">
+          <button
+            type="button"
+            className="h-full w-11 shrink-0 text-lg leading-none text-[#5B1D48] disabled:opacity-40"
+            aria-label={t("seatsDecrease")}
+            disabled={submitting || seatLocked || !Number.isInteger(seats) || seats <= 1}
+            onClick={() => setSeats((current) => Math.max(1, current - 1))}
+          >
+            −
+          </button>
+          <input
+            id={`${idPrefix}-seats`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={Math.max(remaining, 1)}
+            step={1}
+            value={Number.isInteger(seats) ? seats : ""}
+            aria-invalid={fieldErrors.seats ? true : undefined}
+            className="h-full w-full border-0 bg-transparent text-center text-base leading-relaxed tracking-normal text-[#1E1B24] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            onChange={(change) => {
+              const raw = change.target.value;
+              if (raw === "") {
+                setSeats(Number.NaN);
+                return;
+              }
+              const next = Number(raw);
+              if (Number.isInteger(next)) setSeats(next);
+            }}
+          />
+          <button
+            type="button"
+            className="h-full w-11 shrink-0 text-lg leading-none text-[#5B1D48] disabled:opacity-40"
+            aria-label={t("seatsIncrease")}
+            disabled={submitting || seatLocked || remaining < 1 || (Number.isInteger(seats) && seats >= remaining)}
+            onClick={() =>
+              setSeats((current) => {
+                const base = Number.isInteger(current) ? current : 0;
+                return Math.min(remaining, base + 1);
+              })
+            }
+          >
+            +
+          </button>
+        </div>
+        {fieldErrors.seats ? <p className={errorClass}>{fieldErrors.seats}</p> : null}
+      </div>
       <label className="flex items-start gap-3 text-sm font-medium leading-relaxed tracking-normal text-[#1E1B24]">
         <input
           id={`${idPrefix}-consent`}
@@ -256,7 +430,7 @@ export function EventRegistrationForm({
       ) : null}
       <button
         type="submit"
-        disabled={submitting || locked}
+        disabled={submitting || seatLocked}
         className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#9D3F5B] px-6 text-sm font-semibold leading-relaxed tracking-normal text-white transition-colors duration-300 hover:bg-[#81344B] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting ? t("submitting") : t("submit")}
@@ -274,7 +448,9 @@ export function EventRegistrationForm({
         {success ? t("successTitle") : heading}
       </h2>
       {!success && intro ? (
-        <p className="mt-3 max-w-2xl text-base leading-relaxed tracking-normal text-[#1E1B24]">{intro}</p>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed tracking-normal text-[#1E1B24]">
+          <FormIntro text={intro} />
+        </p>
       ) : null}
       <div className="mt-4">{successView ?? form}</div>
     </section>

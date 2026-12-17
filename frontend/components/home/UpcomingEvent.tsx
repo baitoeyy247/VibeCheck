@@ -1,3 +1,5 @@
+"use client";
+
 import { Calendar, Clock, MapPin, Users } from "lucide-react";
 import Image from "next/image";
 import { RegisterButton } from "@/components/registration/RegisterModal";
@@ -39,8 +41,8 @@ export function UpcomingEvent({
   registration: RegisterEventOption | null;
 }) {
   return (
-    <article className="flex h-full flex-col">
-      <div className="group relative aspect-[4/3] overflow-hidden bg-background">
+    <article className="group relative flex h-full cursor-pointer flex-col transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+      <div className="relative aspect-[4/3] overflow-hidden bg-background">
         <Image
           src={image}
           alt=""
@@ -77,15 +79,20 @@ export function UpcomingEvent({
           </p>
         </div>
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-black/10 pt-4">
-          <Link href={detailsHref} className={detailsClass}>
-            {detailsLabel}
+          <Link
+            href={detailsHref}
+            className="inline-flex rounded-full after:absolute after:inset-0 after:z-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
+          >
+            <span className={`relative z-10 ${detailsClass}`}>{detailsLabel}</span>
           </Link>
           {registration ? (
-            <RegisterButton event={registration} className={registerClass}>
+            <RegisterButton event={registration} className={`relative z-10 ${registerClass}`}>
               {registerLabel}
             </RegisterButton>
           ) : (
-            <span className={statusClass}>{meta}</span>
+            <span className={`relative z-10 ${statusClass}`} onClick={(click) => click.stopPropagation()}>
+              {meta}
+            </span>
           )}
         </div>
       </div>

@@ -84,6 +84,20 @@ function seatsRemaining(event: Event) {
   return Math.max(live.capacity - live.registered_count, 0);
 }
 
+export function emailAlreadyRegistered(slug: string, email: string) {
+  const event = mockEvents.find((item) => item.slug === slug);
+  const normalized = email.trim().toLowerCase();
+  if (!event || !normalized) return false;
+  return bucket().items.some((item) => item.event_id === event.id && item.email === normalized);
+}
+
+function parseSeats(raw: unknown) {
+  if (raw === undefined) return 1;
+  const seats = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : Number.NaN;
+  if (!Number.isInteger(seats) || seats < 1) return null;
+  return seats;
+}
+
 export type RegistrationMail = {
   to: string;
   locale: Locale;
@@ -123,7 +137,6 @@ export function createRegistration(slug: string, body: unknown, locale: Locale) 
     return { ok: false as const, status: 422, error: "invalid" as const };
   }
 
-  const seats = 1;
   const live = applyLiveCount(event);
   const phase = detailPhase(live, Date.now());
   if (phase === "past") {
@@ -132,17 +145,20 @@ export function createRegistration(slug: string, body: unknown, locale: Locale) 
   if (phase === "closed") {
     return { ok: false as const, status: 422, error: "registration_closed" as const };
   }
-  if (phase === "full" || seats > seatsRemaining(event)) {
+  const remaining = seatsRemaining(event);
+  const requested = parseSeats((body as { seats?: unknown }).seats);
+  if (requested === null) {
+    return { ok: false as const, status: 422, error: "invalid" as const };
+  }
+  if (phase === "full" || requested > remaining) {
     return { ok: false as const, status: 422, error: "quota_full" as const };
   }
+  const seats = requested;
 
   const email = parsed.data.email.toLowerCase();
-  const duplicate = bucket().items.some(
+  const duplicateEmail = bucket().items.some(
     (item) => item.event_id === event.id && item.email === email,
   );
-  if (duplicate) {
-    return { ok: false as const, status: 422, error: "duplicate_email" as const };
-  }
 
   const store = bucket();
   const registration: StoredRegistration = {
@@ -179,6 +195,7 @@ export function createRegistration(slug: string, body: unknown, locale: Locale) 
       code: registration.code,
       full_name: fullName,
       seats,
+      duplicate_email: duplicateEmail,
     },
     mail,
   };

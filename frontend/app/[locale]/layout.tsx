@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations } from "next-intl/server";
+import { getFormatter, getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { getFormatter } from "next-intl/server";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { RegisterModalProvider } from "@/components/registration/RegisterModal";
+import { RegisterEventList, RegisterModalProvider } from "@/components/registration/RegisterModal";
 import { SmoothScrollProvider } from "@/components/SmoothScrollProvider";
 import { routing } from "@/i18n/routing";
 import { canRegisterForEvent } from "@/lib/eventPhase";
@@ -53,23 +54,7 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [messages, contents, events, format] = await Promise.all([
-    getMessages(),
-    getSiteContents(),
-    getEvents(),
-    getFormatter(),
-  ]);
-  const openEvents = events.filter((event) => canRegisterForEvent(event)).map((event) => ({
-    slug: event.slug,
-    title: pickLocalized(event, "title", locale),
-    when: formatEventWhen(
-      (date, options) => format.dateTime(date, options),
-      event.start_at,
-      event.end_at,
-    ),
-    location: pickLocalized(event, "location", locale),
-    seatsRemaining: seatsRemaining(event),
-  }));
+  const [messages, contents] = await Promise.all([getMessages(), getSiteContents()]);
   const brand = siteContentValue(contents, "global", "brand_name", locale);
   const text = (page: string, key: string) => siteContentValue(contents, page, key, locale);
   const socials = [
@@ -90,24 +75,49 @@ export default async function LocaleLayout({
       >
         <NextIntlClientProvider messages={messages}>
           <SmoothScrollProvider>
-            <RegisterModalProvider events={openEvents}>
-            <div className="flex min-h-svh flex-col">
-              <Header brand={brand} />
-              <div className="flex-1">{children}</div>
-              <Footer
-                brand={brand}
-                description={text("footer", "description")}
-                address={text("footer", "address")}
-                email={text("footer", "email")}
-                phone={text("footer", "phone")}
-                socials={socials}
-                copyright={text("footer", "copyright")}
-              />
-            </div>
+            <RegisterModalProvider>
+              <div className="flex min-h-svh flex-col">
+                <Header brand={brand} />
+                <div className="flex-1">{children}</div>
+                <Footer
+                  brand={brand}
+                  description={text("footer", "description")}
+                  address={text("footer", "address")}
+                  email={text("footer", "email")}
+                  phone={text("footer", "phone")}
+                  socials={socials}
+                  copyright={text("footer", "copyright")}
+                />
+              </div>
+              <Suspense fallback={null}>
+                <OpenEventOptions locale={locale} />
+              </Suspense>
             </RegisterModalProvider>
           </SmoothScrollProvider>
         </NextIntlClientProvider>
       </body>
     </html>
   );
+}
+
+async function OpenEventOptions({ locale }: { locale: string }) {
+  if (!hasLocale(routing.locales, locale)) return null;
+
+  await connection();
+  // eslint-disable-next-line react-hooks/purity -- request time, after connection()
+  const now = Date.now();
+  const [events, format] = await Promise.all([getEvents(), getFormatter()]);
+  const openEvents = events.filter((event) => canRegisterForEvent(event, now)).map((event) => ({
+    slug: event.slug,
+    title: pickLocalized(event, "title", locale),
+    when: formatEventWhen(
+      (date, options) => format.dateTime(date, options),
+      event.start_at,
+      event.end_at,
+    ),
+    location: pickLocalized(event, "location", locale),
+    seatsRemaining: seatsRemaining(event),
+  }));
+
+  return <RegisterEventList events={openEvents} />;
 }

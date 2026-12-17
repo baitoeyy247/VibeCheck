@@ -58,7 +58,6 @@ export default async function HomePage() {
         explore={text("home", "cta_button") || home("explore")}
         contact={text("home", "cta_contact") || home("contact")}
         image={text("home", "cta_image") || text("about", "image")}
-        contactHref="#contact"
       />
     </main>
   );
@@ -114,7 +113,7 @@ async function HomeLiveEvents({ locale }: { locale: Locale }) {
                 image: featured.cover_image,
                 startsAt: featured.start_at,
                 detailsHref: `/events/${featured.slug}`,
-                registration: canRegisterForEvent(featured)
+                registration: canRegisterForEvent(featured, now)
                   ? {
                       slug: featured.slug,
                       title: pickLocalized(featured, "title", locale),

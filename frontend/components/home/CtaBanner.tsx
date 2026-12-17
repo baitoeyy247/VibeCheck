@@ -3,6 +3,20 @@ import { Reveal } from "@/components/motion/Reveal";
 import { Shell } from "@/components/Shell";
 import { Link } from "@/i18n/navigation";
 
+function CtaBody({ body }: { body: string }) {
+  const phrase = "ทุกงานไม่มีค่าบัตร";
+  const at = body.indexOf(phrase);
+  if (at <= 0) return body;
+
+  return (
+    <>
+      {body.slice(0, at)}
+      <br className="sm:hidden" />
+      <span className="max-sm:whitespace-nowrap">{body.slice(at)}</span>
+    </>
+  );
+}
+
 const buttonClass =
   "inline-flex min-h-12 items-center justify-center rounded-full border border-white bg-white px-6 text-sm font-semibold leading-relaxed tracking-normal text-plum transition-[background-color,color,border-color] duration-300 hover:border-plum hover:bg-plum hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
@@ -12,14 +26,12 @@ export function CtaBanner({
   explore,
   contact,
   image,
-  contactHref,
 }: {
   title: string;
   body: string;
   explore: string;
   contact: string;
   image: string;
-  contactHref: string;
 }) {
   if (!title && !body) return null;
 
@@ -40,7 +52,7 @@ export function CtaBanner({
             ) : null}
             {body ? (
               <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed tracking-normal text-foreground md:mt-6 md:text-base">
-                {body}
+                <CtaBody body={body} />
               </p>
             ) : null}
             {explore || contact ? (
@@ -51,9 +63,9 @@ export function CtaBanner({
                   </Link>
                 ) : null}
                 {contact ? (
-                  <a href={contactHref} className={buttonClass}>
+                  <Link href="/contact" className={buttonClass}>
                     {contact}
-                  </a>
+                  </Link>
                 ) : null}
               </div>
             ) : null}

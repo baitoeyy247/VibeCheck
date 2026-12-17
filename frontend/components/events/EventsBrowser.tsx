@@ -4,8 +4,9 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "framer-motion";
+import { CategoryDropdown } from "@/components/events/CategoryDropdown";
 import { EventCard } from "@/components/events/EventCard";
-import { eventCategories, type EventCategory } from "@/types/event";
+import type { EventCategory } from "@/types/event";
 
 export type EventsListingItem = {
   id: number;
@@ -27,10 +28,6 @@ export type EventsListingItem = {
 const tabs = ["upcoming", "past"] as const;
 const pageSize = 9;
 const ease = [0.22, 1, 0.36, 1] as const;
-
-function isCategoryFilter(value: string): value is EventCategory | "all" {
-  return value === "all" || (eventCategories as readonly string[]).includes(value);
-}
 
 export function EventsBrowser({ events }: { events: EventsListingItem[] }) {
   const t = useTranslations("eventsPage");
@@ -116,25 +113,7 @@ export function EventsBrowser({ events }: { events: EventsListingItem[] }) {
             />
           </div>
           <div className="min-w-0">
-            <label htmlFor="event-category" className="sr-only">
-              {t("categoryLabel")}
-            </label>
-            <select
-              id="event-category"
-              value={category}
-              onChange={(event) => {
-                const next = event.target.value;
-                if (isCategoryFilter(next)) setCategory(next);
-              }}
-              className="h-11 w-full rounded-full border border-black/10 bg-white px-4 text-sm tracking-normal text-[#1E1B24] outline-none focus-visible:border-[#AA4465] focus-visible:ring-2 focus-visible:ring-[#AA4465]/30"
-            >
-              <option value="all">{t("categories.all")}</option>
-              {eventCategories.map((item) => (
-                <option key={item} value={item}>
-                  {t(`categories.${item}`)}
-                </option>
-              ))}
-            </select>
+            <CategoryDropdown value={category} onChange={setCategory} />
           </div>
           <button
             type="button"

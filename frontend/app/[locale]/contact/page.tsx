@@ -63,7 +63,7 @@ export default async function ContactPage() {
   return (
     <main className="flex-1 bg-[#FDF6EE]">
       <Reveal>
-        <section className="relative isolate w-full overflow-hidden rounded-none bg-[#1E1B24]">
+        <section className="relative isolate flex w-full flex-col items-center justify-center overflow-hidden rounded-none bg-[#1E1B24]">
           <Image
             src="/images/gvillage-concert-013.jpg"
             alt=""
@@ -75,7 +75,7 @@ export default async function ContactPage() {
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#9D3F5B]/60" />
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-black/25" />
           <Shell>
-            <div className="relative z-10 -mx-4 flex w-auto max-w-4xl flex-col items-center px-3 py-14 text-center sm:px-6 md:-mx-6 md:py-16 lg:-mx-8 min-[1440px]:-mx-12">
+            <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center justify-center py-14 text-center md:py-16">
               <h1 className="text-3xl font-black leading-relaxed tracking-normal text-white sm:text-4xl md:text-5xl">
                 {title}
               </h1>

@@ -1,3 +1,5 @@
+"use client";
+
 import { Calendar, Clock, MapPin, Users } from "lucide-react";
 import Image from "next/image";
 import { RegisterButton } from "@/components/registration/RegisterModal";
@@ -50,16 +52,18 @@ export function EventCard({
   registration?: RegisterEventOption;
   borderless?: boolean;
 }) {
+  const detailsFace = borderless ? plainDetailsClass : detailsClass;
+
   return (
     <article
       className={
         borderless
-          ? "flex h-full flex-col"
-          : "flex h-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md"
+          ? "group relative flex h-full cursor-pointer flex-col transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          : "group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       }
     >
       <div
-        className={`group relative aspect-[4/3] overflow-hidden bg-background ${borderless ? "rounded-none" : ""}`}
+        className={`relative aspect-[4/3] overflow-hidden bg-background ${borderless ? "rounded-none" : ""}`}
       >
         <Image
           src={image}
@@ -130,22 +134,36 @@ export function EventCard({
                 : "flex items-center justify-between gap-3 border-t border-black/10 pt-4"
             }
           >
-            <Link href={detailsHref} className={borderless ? plainDetailsClass : detailsClass}>
-              {detailsLabel}
+            <Link
+              href={detailsHref}
+              className={`inline-flex rounded-full after:absolute after:inset-0 after:z-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                borderless ? "focus-visible:outline-[#F28B82]" : "focus-visible:outline-coral"
+              }`}
+            >
+              <span className={`relative z-10 ${detailsFace}`}>{detailsLabel}</span>
             </Link>
             {canRegister && registration ? (
               <RegisterButton
                 event={registration}
-                className={borderless ? plainRegisterClass : registerClass}
+                className={`relative z-10 ${borderless ? plainRegisterClass : registerClass}`}
               >
                 {registerLabel}
               </RegisterButton>
             ) : canRegister ? (
-              <Link href={registerHref} className={borderless ? plainRegisterClass : registerClass}>
+              <Link
+                href={registerHref}
+                className={`relative z-10 ${borderless ? plainRegisterClass : registerClass}`}
+                onClick={(click) => click.stopPropagation()}
+              >
                 {registerLabel}
               </Link>
             ) : (
-              <span className={statusClass}>{meta}</span>
+              <span
+                className={`relative z-10 ${statusClass}`}
+                onClick={(click) => click.stopPropagation()}
+              >
+                {meta}
+              </span>
             )}
           </div>
         </div>

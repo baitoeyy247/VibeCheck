@@ -1,7 +1,25 @@
 import { connection } from "next/server";
 import { completeRegistration } from "@/lib/completeRegistration";
+import { emailAlreadyRegistered } from "@/lib/registrationStore";
 
 const noStore = { "Cache-Control": "no-store, max-age=0" };
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ slug: string }> },
+) {
+  await connection();
+  const { slug } = await context.params;
+  const email = new URL(request.url).searchParams.get("email") ?? "";
+  if (!email.trim()) {
+    return Response.json({ error: "invalid" }, { status: 422, headers: noStore });
+  }
+
+  return Response.json(
+    { registered: emailAlreadyRegistered(slug, email) },
+    { headers: noStore },
+  );
+}
 
 export async function POST(
   request: Request,

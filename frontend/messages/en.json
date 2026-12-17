@@ -146,6 +146,8 @@
     "successTitle": "Registration confirmed!",
     "codeLabel": "Registration code",
     "codeHint": "Keep this code and take a screenshot to show at the event.",
+    "duplicateWarning": "This email is already registered for this event. You can register again and will receive a new entry code.",
+    "additionalCodeHint": "This is an additional registration. The code above is a new code. Keep it and take a screenshot to show at the event.",
     "nameSummary": "Name",
     "eventSummary": "Event",
     "seatsSummary": "Seats",
@@ -153,6 +155,8 @@
     "required": "This field is required",
     "emailInvalid": "Enter a valid email address",
     "phoneInvalid": "Enter a valid phone number",
-    "seatsInvalid": "Choose no more seats than are still available"
+    "seatsInvalid": "Choose from 1 seat up to the seats still available",
+    "seatsDecrease": "Decrease seats",
+    "seatsIncrease": "Increase seats"
   }
 }

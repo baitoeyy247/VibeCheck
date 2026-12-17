@@ -18,6 +18,20 @@ const detailsButton =
 const registerButton =
   "inline-flex min-h-11 items-center justify-center rounded-full border border-peach bg-peach px-5 text-sm font-semibold text-plum transition-[background-color,color,border-color] duration-300 hover:border-plum hover:bg-plum hover:text-peach focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-peach";
 
+function ExcerptLines({ text }: { text: string }) {
+  const phrase = "วงอินดี้และนักร้องรับเชิญ";
+  const at = text.indexOf(phrase);
+  if (at <= 0) return text;
+
+  return (
+    <>
+      {text.slice(0, at)}
+      <br className="sm:hidden" />
+      {text.slice(at)}
+    </>
+  );
+}
+
 type FeaturedEvent = {
   title: string;
   excerpt: string;
@@ -83,8 +97,8 @@ export function HeroBanner({ event }: { event: FeaturedEvent | null }) {
               {event?.title || "VibeCheck"}
             </motion.h1>
             {event?.excerpt ? (
-              <motion.p variants={item} className="mt-4 max-w-xl text-base leading-7 text-white/85 md:text-lg">
-                {event.excerpt}
+              <motion.p variants={item} className="mt-4 max-w-xl text-base leading-7 text-white/85 md:text-lg max-sm:text-balance">
+                <ExcerptLines text={event.excerpt} />
               </motion.p>
             ) : null}
             {event ? (

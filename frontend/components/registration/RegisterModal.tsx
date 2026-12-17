@@ -23,6 +23,15 @@ type RegisterModalContextValue = {
 };
 
 const RegisterModalContext = createContext<RegisterModalContextValue | null>(null);
+const RegisterEventsContext = createContext<(events: RegisterEventOption[]) => void>(() => {});
+
+export function RegisterEventList({ events }: { events: RegisterEventOption[] }) {
+  const setEvents = useContext(RegisterEventsContext);
+  useEffect(() => {
+    setEvents(events);
+  }, [events, setEvents]);
+  return null;
+}
 
 export function useRegisterModal() {
   const value = useContext(RegisterModalContext);
@@ -43,7 +52,14 @@ export function RegisterButton({
 }) {
   const { openRegistration } = useRegisterModal();
   return (
-    <button type="button" className={className} onClick={() => openRegistration(event)}>
+    <button
+      type="button"
+      className={className}
+      onClick={(click) => {
+        click.stopPropagation();
+        openRegistration(event);
+      }}
+    >
       {children}
     </button>
   );
@@ -54,14 +70,9 @@ const fieldClass =
 
 const labelClass = "block text-sm font-semibold leading-relaxed tracking-normal text-[#5B1D48]";
 
-export function RegisterModalProvider({
-  events,
-  children,
-}: {
-  events: RegisterEventOption[];
-  children: ReactNode;
-}) {
+export function RegisterModalProvider({ children }: { children: ReactNode }) {
   const t = useTranslations("registerModal");
+  const [events, setEvents] = useState<RegisterEventOption[]>([]);
   const reduce = useReducedMotion() === true;
   const lenis = useLenis();
   const titleId = useId();
@@ -111,6 +122,7 @@ export function RegisterModalProvider({
   }, [open, lenis]);
 
   return (
+    <RegisterEventsContext.Provider value={setEvents}>
     <RegisterModalContext.Provider value={{ openRegistration }}>
       {children}
       <AnimatePresence>
@@ -196,6 +208,7 @@ export function RegisterModalProvider({
                     idPrefix="modal-register"
                     slug={event.slug}
                     eventTitle={event.title}
+                    seatsRemaining={event.seatsRemaining}
                     onClose={close}
                     onPhaseChange={setPhase}
                     locked={event.seatsRemaining < 1}
@@ -207,5 +220,6 @@ export function RegisterModalProvider({
         ) : null}
       </AnimatePresence>
     </RegisterModalContext.Provider>
+    </RegisterEventsContext.Provider>
   );
 }

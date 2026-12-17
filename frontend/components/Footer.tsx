@@ -30,9 +30,11 @@ export async function Footer({
   return (
     <footer id="contact" className="bg-plum text-white">
       <Shell className="py-10 md:py-12 lg:py-14">
-        <div className="flex flex-col gap-10 lg:flex-row lg:items-center lg:gap-8">
-          <div className="max-w-sm space-y-4 lg:w-[32%] lg:shrink-0">
-            <Logo name={brand} large />
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-8">
+          <div className="max-w-sm self-start lg:w-[32%] lg:shrink-0">
+            <div className="-mt-4 -mb-3 lg:-mt-5">
+              <Logo name={brand} large />
+            </div>
             {description ? (
               <p className={`max-w-xs text-white/80 whitespace-pre-line ${copyClass}`}>{description}</p>
             ) : null}
