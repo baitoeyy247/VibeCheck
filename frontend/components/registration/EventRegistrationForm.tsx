@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { backendApiBase } from "@/lib/backendApi";
 import { phoneFieldSchema, phoneInputValue, type RegistrationErrorCode } from "@/lib/registrationSchema";
 
 type SuccessState = {
@@ -123,27 +124,17 @@ export function EventRegistrationForm({
       setDuplicateWarning(false);
       return false;
     }
-    try {
-      const response = await fetch(
-        `/api/events/${encodeURIComponent(slug)}/registrations?email=${encodeURIComponent(trimmed)}`,
-        { headers: { Accept: "application/json" } },
-      );
-      const payload = (await response.json().catch(() => null)) as { registered?: boolean } | null;
-      if (seq !== lookupSeq.current) return null;
-      const registered = payload?.registered === true;
-      setDuplicateWarning(registered);
-      return registered;
-    } catch {
-      if (seq === lookupSeq.current) setDuplicateWarning(false);
-      return false;
-    }
+    if (seq !== lookupSeq.current) return null;
+    setDuplicateWarning(false);
+    return false;
   }
 
   async function refreshAvailability() {
     try {
-      const response = await fetch(`/api/events/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`, {
-        headers: { Accept: "application/json" },
-      });
+      const response = await fetch(
+        `${backendApiBase()}/events/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`,
+        { headers: { Accept: "application/json" } },
+      );
       const payload = (await response.json().catch(() => null)) as {
         event?: { seats_remaining?: number; can_register?: boolean };
       } | null;
@@ -219,26 +210,24 @@ export function EventRegistrationForm({
         return;
       }
       setSubmitting(true);
-      const response = await fetch("/api/register", {
+      const response = await fetch(`${backendApiBase()}/events/${encodeURIComponent(slug)}/registrations`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          slug,
-          full_name: fullName,
+          first_name: parsed.data.first_name,
+          last_name: parsed.data.last_name,
           email: parsed.data.email,
           phone: parsed.data.phone,
           company: parsed.data.company,
-          consent: parsed.data.consent,
-          seats: parsed.data.seats,
           locale,
         }),
       });
       const payload = (await response.json().catch(() => null)) as {
-        error?: string;
-        registration?: { code?: string; seats?: number; duplicate_email?: boolean };
+        code?: string;
+        registration?: { code?: string };
       } | null;
       if (!response.ok || !payload?.registration?.code) {
-        const code = payload?.error;
+        const code = payload?.code;
         const known: RegistrationErrorCode[] = [
           "duplicate_email",
           "quota_full",
@@ -248,7 +237,7 @@ export function EventRegistrationForm({
           "invalid",
         ];
         setServerError(errors(known.includes(code as RegistrationErrorCode) ? (code as RegistrationErrorCode) : "invalid"));
-        if (code === "quota_full") {
+        if (code === "quota_full" || code === "registration_closed") {
           await refreshAvailability();
           router.refresh();
         }
@@ -257,9 +246,9 @@ export function EventRegistrationForm({
       setSuccess({
         name: fullName,
         title: eventTitle,
-        seats: payload.registration.seats ?? 1,
+        seats: 1,
         code: payload.registration.code,
-        duplicateEmail: payload.registration.duplicate_email === true,
+        duplicateEmail: false,
       });
       window.dispatchEvent(new Event("vc-registered"));
       router.refresh();

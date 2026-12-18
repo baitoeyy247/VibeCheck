@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { eventDetailPayload } from "@/lib/eventDetail";
 import type { Locale } from "@/i18n/routing";
+import { getEvents } from "@/services/api";
 
 const noStore = { "Cache-Control": "no-store, max-age=0" };
 
@@ -15,7 +16,8 @@ export async function GET(
   await connection();
   const { slug } = await context.params;
   const locale = localeOf(new URL(request.url).searchParams.get("locale"));
-  const payload = eventDetailPayload(slug, locale, Date.now());
+  const events = await getEvents();
+  const payload = eventDetailPayload(events, slug, locale, Date.now());
   if (!payload?.event) {
     return Response.json({ error: "not_found" }, { status: 404, headers: noStore });
   }

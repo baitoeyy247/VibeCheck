@@ -11,10 +11,13 @@ import { EventRegistrationForm } from "@/components/registration/EventRegistrati
 import { Shell } from "@/components/Shell";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
+import { connection } from "next/server";
 import { fetchFreshJson } from "@/lib/fetchFresh";
 import { formatEventWhen, formatRegistrationClose } from "@/lib/formatEventWhen";
-import type { PublicEvent } from "@/lib/eventDetail";
+import { eventDetailPayload, type PublicEvent } from "@/lib/eventDetail";
 import type { DetailPhase } from "@/lib/eventPhase";
+import { pickLocalized } from "@/lib/localized";
+import { getEventBySlug, getEvents } from "@/services/api";
 
 export const instant = false;
 
@@ -59,11 +62,6 @@ const phaseNote = {
   past: "statusPastNote",
 } as const;
 
-type DetailResponse = {
-  event: PublicEvent;
-  related: PublicEvent[];
-};
-
 type ContentResponse = {
   items: { key: string; value: string }[];
 };
@@ -80,11 +78,9 @@ export async function generateMetadata({
   const { slug } = await params;
   const locale = await getLocale();
   if (!hasLocale(routing.locales, locale)) return {};
-  const detail = await fetchFreshJson<DetailResponse>(
-    `/api/events/${encodeURIComponent(slug)}?locale=${locale}`,
-  );
-  if (!detail.ok || !detail.data.event) return {};
-  return { title: detail.data.event.title };
+  const event = await getEventBySlug(slug);
+  if (!event) return {};
+  return { title: pickLocalized(event, "title", locale as Locale) };
 }
 
 export default function EventDetailPage({
@@ -119,8 +115,11 @@ async function EventDetailContent({
     notFound();
   }
 
-  const [detailResult, contentResult, badges, eventsCopy, home, detail, format] = await Promise.all([
-    fetchFreshJson<DetailResponse>(`/api/events/${encodeURIComponent(slug)}?locale=${locale}`),
+  await connection();
+  // eslint-disable-next-line react-hooks/purity -- request time, after connection()
+  const now = Date.now();
+  const [events, contentResult, badges, eventsCopy, home, detail, format] = await Promise.all([
+    getEvents(),
     fetchFreshJson<ContentResponse>(`/api/contents?page=event_detail&locale=${locale}`),
     getTranslations("badges"),
     getTranslations("events"),
@@ -129,12 +128,13 @@ async function EventDetailContent({
     getFormatter(),
   ]);
 
-  if (!detailResult.ok || !detailResult.data.event) {
+  const detailPayload = eventDetailPayload(events, slug, locale, now);
+  if (!detailPayload?.event) {
     notFound();
   }
 
-  const event = detailResult.data.event;
-  const related = detailResult.data.related;
+  const event = detailPayload.event;
+  const related = detailPayload.related;
   const contents = contentResult.ok ? contentResult.data.items : [];
   const label = (key: string) => contentValue(contents, key);
 

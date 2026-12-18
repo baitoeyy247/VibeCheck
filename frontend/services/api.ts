@@ -1,6 +1,5 @@
-import { mockEvents } from "@/data/mockEvents";
+import { fetchEventBySlug, fetchEvents } from "@/lib/backendApi";
 import { mockSiteContents } from "@/data/mockSiteContents";
-import { applyLiveCount } from "@/lib/registrationStore";
 import type { Event } from "@/types/event";
 import type { SiteContent } from "@/types/siteContent";
 
@@ -9,16 +8,17 @@ function byStartTime(a: Event, b: Event) {
 }
 
 export async function getEvents(): Promise<Event[]> {
-  return mockEvents.map((event) => applyLiveCount(event)).sort(byStartTime);
+  const events = await fetchEvents();
+  return events.sort(byStartTime);
 }
 
 export async function getFeaturedEvent(): Promise<Event | null> {
-  return mockEvents.find((event) => event.is_featured) ?? null;
+  const events = await getEvents();
+  return events.find((event) => event.is_featured) ?? null;
 }
 
 export async function getEventBySlug(slug: string): Promise<Event | null> {
-  const event = mockEvents.find((item) => item.slug === slug);
-  return event ? applyLiveCount(event) : null;
+  return fetchEventBySlug(slug);
 }
 
 export async function getSiteContents(page?: string): Promise<SiteContent[]> {
