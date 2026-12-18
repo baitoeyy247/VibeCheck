@@ -47,6 +47,7 @@ class EventSeeder extends Seeder
                 'phone' => sprintf('08%08d', $i),
                 'company' => null,
                 'locale' => $i % 2 === 0 ? 'en' : 'th',
+                'seats' => 1,
                 'created_at' => $now,
             ];
 
@@ -83,6 +84,7 @@ class EventSeeder extends Seeder
             'company' => $person[4],
             'locale' => $person[5],
             'code' => $person[6],
+            'seats' => 1,
             'created_at' => $now,
         ], $people));
     }

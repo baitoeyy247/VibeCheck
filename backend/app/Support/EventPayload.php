@@ -81,10 +81,6 @@ class EventPayload
 
     private static function registeredCount(Event $event): int
     {
-        if ($event->registrations_count !== null) {
-            return (int) $event->registrations_count;
-        }
-
-        return $event->registrations()->count();
+        return $event->bookedSeats();
     }
 }

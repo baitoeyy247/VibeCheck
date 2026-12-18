@@ -68,6 +68,7 @@ class RegistrationController extends Controller
                 'phone',
                 'company',
                 'locale',
+                'seats',
                 'created_at',
             ]);
 
@@ -80,6 +81,7 @@ class RegistrationController extends Controller
                     $row->phone,
                     $row->company,
                     $row->locale,
+                    $row->seats,
                     $row->created_at?->timezone('Asia/Bangkok')->toDateTimeString(),
                 ]);
             }
@@ -123,6 +125,7 @@ class RegistrationController extends Controller
             'phone' => $registration->phone,
             'company' => $registration->company,
             'locale' => $registration->locale,
+            'seats' => $registration->seats,
             'created_at' => $registration->created_at?->toIso8601String(),
         ];
     }

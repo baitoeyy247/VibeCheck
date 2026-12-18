@@ -28,6 +28,7 @@ class RegistrationFactory extends Factory
             'phone' => '0812345678',
             'company' => null,
             'locale' => 'th',
+            'seats' => 1,
         ];
     }
 }

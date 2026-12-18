@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'phone',
     'company',
     'locale',
+    'seats',
 ])]
 class Registration extends Model
 {
@@ -24,6 +25,16 @@ class Registration extends Model
     use HasFactory;
 
     public const UPDATED_AT = null;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'seats' => 'integer',
+        ];
+    }
 
     /**
      * @return BelongsTo<Event, $this>

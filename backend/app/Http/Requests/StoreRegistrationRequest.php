@@ -23,6 +23,7 @@ class StoreRegistrationRequest extends FormRequest
             'phone' => ['required', 'regex:/^0\d{8,9}$/'],
             'company' => ['nullable', 'string', 'max:120'],
             'locale' => ['required', 'in:th,en'],
+            'seats' => ['required', 'integer', 'min:1'],
         ];
     }
 
@@ -39,6 +40,9 @@ class StoreRegistrationRequest extends FormRequest
             'phone.required' => 'กรุณากรอกเบอร์โทรศัพท์',
             'phone.regex' => 'เบอร์โทรศัพท์ต้องเป็นตัวเลข 9–10 หลัก และขึ้นต้นด้วย 0',
             'locale.in' => 'ภาษาต้องเป็น th หรือ en',
+            'seats.required' => 'กรุณาระบุจำนวนที่นั่ง',
+            'seats.integer' => 'จำนวนที่นั่งต้องเป็นจำนวนเต็ม',
+            'seats.min' => 'จำนวนที่นั่งต้องอย่างน้อย 1',
         ];
     }
 
@@ -59,6 +63,7 @@ class StoreRegistrationRequest extends FormRequest
             'phone' => $phone,
             'company' => $company === '' ? null : $company,
             'locale' => $this->input('locale', 'th'),
+            'seats' => $this->input('seats'),
         ]);
     }
 }

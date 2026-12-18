@@ -17,7 +17,7 @@ class EventController extends Controller
 
         $events = Event::query()
             ->where('status', EventStatus::Published)
-            ->withCount('registrations')
+            ->withBookedSeats()
             ->orderBy('start_at')
             ->get()
             ->map(fn (Event $event) => EventPayload::public($event, $locale))
@@ -36,7 +36,7 @@ class EventController extends Controller
         $event = Event::query()
             ->where('slug', $slug)
             ->where('status', EventStatus::Published)
-            ->withCount('registrations')
+            ->withBookedSeats()
             ->first();
 
         if ($event === null) {

@@ -95,7 +95,6 @@ export function EventRegistrationForm({
   const [success, setSuccess] = useState<SuccessState | null>(null);
   const submittingRef = useRef(false);
   const lookupSeq = useRef(0);
-  const acknowledgedEmail = useRef("");
   const seatLocked = locked || remaining < 1;
 
   useEffect(() => {
@@ -124,9 +123,22 @@ export function EventRegistrationForm({
       setDuplicateWarning(false);
       return false;
     }
-    if (seq !== lookupSeq.current) return null;
-    setDuplicateWarning(false);
-    return false;
+
+    try {
+      const response = await fetch(
+        `${backendApiBase()}/events/${encodeURIComponent(slug)}/registrations?email=${encodeURIComponent(trimmed)}`,
+        { headers: { Accept: "application/json" } },
+      );
+      if (seq !== lookupSeq.current) return null;
+      const payload = (await response.json().catch(() => null)) as { registered?: boolean } | null;
+      const registered = response.ok && payload?.registered === true;
+      setDuplicateWarning(registered);
+      return registered;
+    } catch {
+      if (seq !== lookupSeq.current) return null;
+      setDuplicateWarning(false);
+      return false;
+    }
   }
 
   async function refreshAvailability() {
@@ -201,14 +213,8 @@ export function EventRegistrationForm({
 
       setFieldErrors({});
       setServerError("");
-      const normalizedEmail = parsed.data.email.trim().toLowerCase();
-      const alreadyRegistered = await lookupDuplicate(normalizedEmail);
+      const alreadyRegistered = await lookupDuplicate(parsed.data.email);
       if (alreadyRegistered === null) return;
-      if (alreadyRegistered && acknowledgedEmail.current !== normalizedEmail) {
-        acknowledgedEmail.current = normalizedEmail;
-        setDuplicateWarning(true);
-        return;
-      }
       setSubmitting(true);
       const response = await fetch(`${backendApiBase()}/events/${encodeURIComponent(slug)}/registrations`, {
         method: "POST",
@@ -220,13 +226,15 @@ export function EventRegistrationForm({
           phone: parsed.data.phone,
           company: parsed.data.company,
           locale,
+          seats: parsed.data.seats,
         }),
       });
       const payload = (await response.json().catch(() => null)) as {
         code?: string;
-        registration?: { code?: string };
+        registration?: { code?: string; seats?: number };
       } | null;
-      if (!response.ok || !payload?.registration?.code) {
+      const booked = payload?.registration?.seats;
+      if (!response.ok || !payload?.registration?.code || typeof booked !== "number" || !Number.isInteger(booked) || booked < 1) {
         const code = payload?.code;
         const known: RegistrationErrorCode[] = [
           "duplicate_email",
@@ -246,9 +254,9 @@ export function EventRegistrationForm({
       setSuccess({
         name: fullName,
         title: eventTitle,
-        seats: 1,
+        seats: booked,
         code: payload.registration.code,
-        duplicateEmail: false,
+        duplicateEmail: alreadyRegistered,
       });
       window.dispatchEvent(new Event("vc-registered"));
       router.refresh();
@@ -342,14 +350,9 @@ export function EventRegistrationForm({
             lookupSeq.current += 1;
             setEmail(change.target.value);
             setDuplicateWarning(false);
-            acknowledgedEmail.current = "";
           }}
           onBlur={(blurEvent) => {
-            const value = blurEvent.target.value;
-            void lookupDuplicate(value).then((registered) => {
-              if (registered === null) return;
-              acknowledgedEmail.current = registered ? value.trim().toLowerCase() : "";
-            });
+            void lookupDuplicate(blurEvent.target.value);
           }}
         />
         {fieldErrors.email ? <p className={errorClass}>{fieldErrors.email}</p> : null}

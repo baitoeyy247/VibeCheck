@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/contents', [ContentController::class, 'index']);
 Route::get('/events', [EventController::class, 'index']);
 Route::get('/events/{slug}', [EventController::class, 'show']);
+Route::get('/events/{slug}/registrations', [RegistrationController::class, 'registered']);
 Route::post('/events/{slug}/registrations', [RegistrationController::class, 'store']);
 
 Route::prefix('admin')->group(function () {

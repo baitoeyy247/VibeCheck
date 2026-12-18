@@ -89,7 +89,7 @@ class ConcertApiTest extends TestCase
             ->assertUnprocessable();
     }
 
-    public function test_registration_enforces_quota_close_and_duplicate_email(): void
+    public function test_registration_enforces_quota_and_close(): void
     {
         $event = Event::factory()->create([
             'slug' => 'open-show',
@@ -103,16 +103,14 @@ class ConcertApiTest extends TestCase
             'phone' => '+66 81-234-5678',
             'company' => '',
             'locale' => 'th',
+            'seats' => 1,
         ])->assertCreated()
             ->assertJsonPath('registration.email', 'somchai@example.com')
             ->assertJsonPath('registration.phone', '0812345678')
-            ->assertJsonPath('registration.company', null);
+            ->assertJsonPath('registration.company', null)
+            ->assertJsonPath('registration.seats', 1);
 
         $this->assertMatchesRegularExpression('/^VC-[A-Z2-9]{6}$/', (string) Registration::query()->value('code'));
-
-        $this->postJson('/api/events/open-show/registrations', $this->person('somchai@example.com'))
-            ->assertUnprocessable()
-            ->assertJsonPath('code', 'duplicate_email');
 
         $this->postJson('/api/events/open-show/registrations', $this->person('other@example.com'))
             ->assertUnprocessable()
@@ -141,6 +139,77 @@ class ConcertApiTest extends TestCase
             ->assertJsonPath('code', 'registration_closed');
 
         $this->postJson('/api/events/missing-show/registrations', $this->person('none@example.com'))
+            ->assertNotFound();
+    }
+
+    public function test_same_email_can_book_again_and_seats_reduce_the_remaining_count(): void
+    {
+        Event::factory()->create([
+            'slug' => 'seat-show',
+            'capacity' => 5,
+        ]);
+
+        $first = $this->postJson('/api/events/seat-show/registrations', $this->person('repeat@example.com', 2));
+        $first->assertCreated()
+            ->assertJsonPath('registration.email', 'repeat@example.com')
+            ->assertJsonPath('registration.seats', 2);
+
+        $second = $this->postJson('/api/events/seat-show/registrations', $this->person('repeat@example.com', 1));
+        $second->assertCreated()
+            ->assertJsonPath('registration.seats', 1);
+
+        $this->assertNotSame($first->json('registration.code'), $second->json('registration.code'));
+        $this->assertSame(2, Registration::query()->where('email', 'repeat@example.com')->count());
+
+        $this->getJson('/api/events/seat-show')
+            ->assertOk()
+            ->assertJsonPath('event.registered_count', 3)
+            ->assertJsonPath('event.seats_remaining', 2)
+            ->assertJsonPath('event.phase', 'upcoming');
+
+        $this->postJson('/api/events/seat-show/registrations', $this->person('repeat@example.com', 3))
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'quota_full');
+
+        $this->assertSame(3, (int) Registration::query()->sum('seats'));
+
+        $this->postJson('/api/events/seat-show/registrations', $this->person('other@example.com', 2))
+            ->assertCreated()
+            ->assertJsonPath('registration.seats', 2);
+
+        $this->getJson('/api/events/seat-show')
+            ->assertOk()
+            ->assertJsonPath('event.registered_count', 5)
+            ->assertJsonPath('event.seats_remaining', 0)
+            ->assertJsonPath('event.phase', 'full');
+    }
+
+    public function test_registered_email_check_warns_without_blocking_another_registration(): void
+    {
+        Event::factory()->create([
+            'slug' => 'repeat-show',
+            'capacity' => 5,
+        ]);
+
+        $this->getJson('/api/events/repeat-show/registrations?email=repeat@example.com')
+            ->assertOk()
+            ->assertJsonPath('registered', false);
+
+        $this->postJson('/api/events/repeat-show/registrations', $this->person('repeat@example.com'))
+            ->assertCreated();
+
+        $this->getJson('/api/events/repeat-show/registrations?email=Repeat@Example.com')
+            ->assertOk()
+            ->assertJsonPath('registered', true);
+
+        $this->postJson('/api/events/repeat-show/registrations', $this->person('repeat@example.com'))
+            ->assertCreated();
+
+        $this->getJson('/api/events/repeat-show/registrations?email=not-an-email')
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'invalid');
+
+        $this->getJson('/api/events/missing-show/registrations?email=repeat@example.com')
             ->assertNotFound();
     }
 
@@ -307,9 +376,9 @@ class ConcertApiTest extends TestCase
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, int|string>
      */
-    private function person(string $email): array
+    private function person(string $email, int $seats = 1): array
     {
         return [
             'first_name' => 'ทดสอบ',
@@ -317,6 +386,7 @@ class ConcertApiTest extends TestCase
             'email' => $email,
             'phone' => '0890001122',
             'locale' => 'th',
+            'seats' => $seats,
         ];
     }
 }

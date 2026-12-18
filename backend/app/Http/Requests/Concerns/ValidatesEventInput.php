@@ -13,7 +13,7 @@ trait ValidatesEventInput
      */
     protected function eventRules(?Event $event): array
     {
-        $minimumCapacity = max(1, $event?->registrations()->count() ?? 0);
+        $minimumCapacity = max(1, (int) ($event?->registrations()->sum('seats') ?? 0));
 
         return [
             'slug' => [
