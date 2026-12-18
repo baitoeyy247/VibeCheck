@@ -31,6 +31,21 @@ const statusClass: Record<DetailPhase, string> = {
   past: "bg-[#DC2626] text-white",
 };
 
+const heroBreaks = ["แต่ต้องลงทะเบียนเพื่อรับที่นั่ง", "เหมาะกับคนที่อยากฟังดนตรีแบบใกล้ชิด"];
+
+function heroDescription(value: string) {
+  const rich = /<\/?(p|h2|h3|strong|b|em|ul|ol|li|a|br)\b/i.test(value);
+  return heroBreaks.reduce((text, phrase) => {
+    if (!text.includes(phrase)) return text;
+    if (rich) {
+      if (text.includes(`<br>${phrase}`) || text.includes(`<br />${phrase}`)) return text;
+      return text.replace(phrase, `<br>${phrase}`);
+    }
+    if (text.includes(`\n${phrase}`)) return text;
+    return text.replace(phrase, `\n${phrase}`);
+  }, value);
+}
+
 const statusMessage = {
   upcoming: "statusUpcoming",
   full: "statusFull",
@@ -191,7 +206,7 @@ async function EventDetailContent({
               </span>
             </p>
 
-            <RichText value={event.description} />
+            <RichText value={heroDescription(event.description)} />
           </header>
         </Shell>
       </section>

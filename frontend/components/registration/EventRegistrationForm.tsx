@@ -24,6 +24,17 @@ const errorClass = "mt-1 text-sm font-medium leading-relaxed tracking-normal tex
 
 const arrivalPhrase = "แล้วนำมาแสดงตอนถึงสถานที่";
 
+export function DuplicateEmailWarning({ message, className = "" }: { message: string; className?: string }) {
+  return (
+    <p
+      role="status"
+      className={`mt-3 text-sm font-medium leading-relaxed tracking-normal text-[#9A5B2F] ${className}`.trim()}
+    >
+      {message}
+    </p>
+  );
+}
+
 function FormIntro({ text }: { text: string }) {
   const index = text.indexOf(arrivalPhrase);
   if (index < 0) return text;
@@ -47,6 +58,7 @@ export function EventRegistrationForm({
   intro,
   onClose,
   onPhaseChange,
+  onDuplicateWarningChange,
   locked = false,
 }: {
   id?: string;
@@ -59,6 +71,7 @@ export function EventRegistrationForm({
   intro?: string;
   onClose?: () => void;
   onPhaseChange?: (phase: "form" | "success") => void;
+  onDuplicateWarningChange?: (visible: boolean) => void;
   locked?: boolean;
 }) {
   const t = useTranslations("registerModal");
@@ -66,7 +79,8 @@ export function EventRegistrationForm({
   const errors = useTranslations("registrationErrors");
   const locale = useLocale();
   const router = useRouter();
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [company, setCompany] = useState("");
@@ -86,6 +100,10 @@ export function EventRegistrationForm({
   useEffect(() => {
     onPhaseChange?.(success ? "success" : "form");
   }, [onPhaseChange, success]);
+
+  useEffect(() => {
+    onDuplicateWarningChange?.(duplicateWarning);
+  }, [duplicateWarning, onDuplicateWarningChange]);
 
   useEffect(() => {
     setRemaining(Math.max(0, Math.floor(seatsRemaining)));
@@ -149,7 +167,8 @@ export function EventRegistrationForm({
       }
 
       const schema = z.object({
-        full_name: z.string().trim().min(1, t("required")).max(120, t("required")),
+        first_name: z.string().trim().min(1, t("required")).max(80, validation("maxLength", { max: 80 })),
+        last_name: z.string().trim().min(1, t("required")).max(80, validation("maxLength", { max: 80 })),
         email: z.string().trim().min(1, t("required")).email(t("emailInvalid")).max(120, t("emailInvalid")),
         phone: phoneFieldSchema({
           required: t("required"),
@@ -165,7 +184,8 @@ export function EventRegistrationForm({
           .max(remaining, t("seatsInvalid")),
       });
       const parsed = schema.safeParse({
-        full_name: name,
+        first_name: firstName,
+        last_name: lastName,
         email,
         phone,
         company,
@@ -179,6 +199,12 @@ export function EventRegistrationForm({
           if (key && !next[key]) next[key] = issue.message;
         }
         setFieldErrors(next);
+        return;
+      }
+
+      const fullName = `${parsed.data.first_name} ${parsed.data.last_name}`;
+      if (fullName.length > 120) {
+        setFieldErrors({ last_name: validation("maxLength", { max: 120 }) });
         return;
       }
 
@@ -198,7 +224,7 @@ export function EventRegistrationForm({
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           slug,
-          full_name: parsed.data.full_name,
+          full_name: fullName,
           email: parsed.data.email,
           phone: parsed.data.phone,
           company: parsed.data.company,
@@ -229,7 +255,7 @@ export function EventRegistrationForm({
         return;
       }
       setSuccess({
-        name: parsed.data.full_name,
+        name: fullName,
         title: eventTitle,
         seats: payload.registration.seats ?? 1,
         code: payload.registration.code,
@@ -283,19 +309,36 @@ export function EventRegistrationForm({
 
   const form = (
     <form className="space-y-3" onSubmit={onSubmit} noValidate>
+      <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <div>
-        <label className={labelClass} htmlFor={`${idPrefix}-name`}>
-          {t("name")} <span aria-hidden>*</span>
+        <label className={labelClass} htmlFor={`${idPrefix}-first-name`}>
+          {t("firstName")} <span aria-hidden>*</span>
         </label>
         <input
-          id={`${idPrefix}-name`}
+          id={`${idPrefix}-first-name`}
           className={fieldClass}
-          autoComplete="name"
-          value={name}
-          onChange={(change) => setName(change.target.value)}
+          autoComplete="given-name"
+          value={firstName}
+          onChange={(change) => setFirstName(change.target.value)}
         />
-        {fieldErrors.full_name ? <p className={errorClass}>{fieldErrors.full_name}</p> : null}
+        {fieldErrors.first_name ? <p className={errorClass}>{fieldErrors.first_name}</p> : null}
       </div>
+      <div>
+        <label className={labelClass} htmlFor={`${idPrefix}-last-name`}>
+          {t("lastName")} <span aria-hidden>*</span>
+        </label>
+        <input
+          id={`${idPrefix}-last-name`}
+          className={fieldClass}
+          autoComplete="family-name"
+          value={lastName}
+          onChange={(change) => setLastName(change.target.value)}
+        />
+        {fieldErrors.last_name ? <p className={errorClass}>{fieldErrors.last_name}</p> : null}
+      </div>
+      </div>
+      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-email`}>
           {t("email")} <span aria-hidden>*</span>
@@ -321,11 +364,6 @@ export function EventRegistrationForm({
           }}
         />
         {fieldErrors.email ? <p className={errorClass}>{fieldErrors.email}</p> : null}
-        {duplicateWarning ? (
-          <p role="status" className="mt-1 text-sm font-medium leading-relaxed tracking-normal text-[#9A5B2F]">
-            {t("duplicateWarning")}
-          </p>
-        ) : null}
       </div>
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-phone`}>
@@ -351,6 +389,8 @@ export function EventRegistrationForm({
         />
         {fieldErrors.phone ? <p className={errorClass}>{fieldErrors.phone}</p> : null}
       </div>
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-company`}>
           {t("company")}
@@ -415,6 +455,8 @@ export function EventRegistrationForm({
         </div>
         {fieldErrors.seats ? <p className={errorClass}>{fieldErrors.seats}</p> : null}
       </div>
+      </div>
+      </div>
       <label className="flex items-start gap-3 text-sm font-medium leading-relaxed tracking-normal text-[#1E1B24]">
         <input
           id={`${idPrefix}-consent`}
@@ -453,12 +495,15 @@ export function EventRegistrationForm({
   }
 
   return (
-    <section id={id} className="scroll-mt-28 rounded-2xl bg-white p-6 shadow-sm md:p-8">
-      <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-relaxed tracking-normal text-[#5B1D48]">
+    <section id={id} className="mx-auto w-full scroll-mt-28 rounded-2xl bg-white p-6 shadow-sm md:w-[70%] md:p-8">
+      <h2 className="text-center text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-relaxed tracking-normal text-[#5B1D48]">
         {success ? t("successTitle") : heading}
       </h2>
+      {!success && duplicateWarning ? (
+        <DuplicateEmailWarning message={t("duplicateWarning")} className="text-center" />
+      ) : null}
       {!success && intro ? (
-        <p className="mt-3 max-w-2xl text-base leading-relaxed tracking-normal text-[#1E1B24]">
+        <p className="mx-auto mt-3 max-w-2xl text-center text-base leading-relaxed tracking-normal text-[#1E1B24]">
           <FormIntro text={intro} />
         </p>
       ) : null}

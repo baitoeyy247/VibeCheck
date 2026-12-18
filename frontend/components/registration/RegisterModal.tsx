@@ -14,7 +14,7 @@ import {
 } from "react";
 import { useLenis } from "lenis/react";
 import type { RegisterEventOption } from "@/lib/registerEvent";
-import { EventRegistrationForm } from "@/components/registration/EventRegistrationForm";
+import { DuplicateEmailWarning, EventRegistrationForm } from "@/components/registration/EventRegistrationForm";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -82,10 +82,12 @@ export function RegisterModalProvider({ children }: { children: ReactNode }) {
   const [picker, setPicker] = useState(false);
   const [event, setEvent] = useState<RegisterEventOption | null>(null);
   const [phase, setPhase] = useState<"form" | "success">("form");
+  const [duplicateWarning, setDuplicateWarning] = useState(false);
 
   function openRegistration(next: RegisterEventOption | null) {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setPhase("form");
+    setDuplicateWarning(false);
     setPicker(next === null);
     setEvent(next);
     setOpen(true);
@@ -93,6 +95,7 @@ export function RegisterModalProvider({ children }: { children: ReactNode }) {
 
   function close() {
     setOpen(false);
+    setDuplicateWarning(false);
     returnFocus.current?.focus();
   }
 
@@ -163,6 +166,9 @@ export function RegisterModalProvider({ children }: { children: ReactNode }) {
                   <span className="sr-only">{t("close")}</span>
                 </button>
               </div>
+              {phase !== "success" && duplicateWarning ? (
+                <DuplicateEmailWarning message={t("duplicateWarning")} />
+              ) : null}
 
               <div className="mt-4 space-y-3">
                 {picker && phase !== "success" ? (
@@ -179,6 +185,7 @@ export function RegisterModalProvider({ children }: { children: ReactNode }) {
                           const next = events.find((item) => item.slug === change.target.value) ?? null;
                           setEvent(next);
                           setPhase("form");
+                          setDuplicateWarning(false);
                         }}
                       >
                         <option value="">{t("chooseEvent")}</option>
@@ -211,6 +218,7 @@ export function RegisterModalProvider({ children }: { children: ReactNode }) {
                     seatsRemaining={event.seatsRemaining}
                     onClose={close}
                     onPhaseChange={setPhase}
+                    onDuplicateWarningChange={setDuplicateWarning}
                     locked={event.seatsRemaining < 1}
                   />
                 ) : null}
