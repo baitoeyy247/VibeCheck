@@ -1,0 +1,322 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Event;
+use App\Models\Registration;
+use App\Models\SiteContent;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ConcertApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_log_in_and_out_with_sanctum(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'admin@vibecheck.local',
+            'password' => 'password',
+        ]);
+
+        $login = $this->postJson('/api/admin/login', [
+            'email' => 'Admin@VibeCheck.local',
+            'password' => 'password',
+        ]);
+
+        $login->assertOk()
+            ->assertJsonPath('token_type', 'Bearer')
+            ->assertJsonPath('user.email', $user->email);
+
+        $token = $login->json('token');
+
+        $this->withToken($token)->postJson('/api/admin/logout')->assertNoContent();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/admin/events')->assertUnauthorized();
+        $this->postJson('/api/admin/login', [
+            'email' => 'admin@vibecheck.local',
+            'password' => 'wrong-password',
+        ])->assertUnprocessable();
+    }
+
+    public function test_public_content_falls_back_to_thai_and_admin_can_edit_values_only(): void
+    {
+        SiteContent::query()->create([
+            'page' => 'footer',
+            'key' => 'phone',
+            'type' => 'text',
+            'label' => 'โทรศัพท์',
+            'value_th' => '02-123-4567',
+            'value_en' => null,
+            'sort_order' => 1,
+        ]);
+
+        $this->getJson('/api/contents?page=footer&locale=en')
+            ->assertOk()
+            ->assertJsonPath('contents.phone', '02-123-4567');
+
+        $this->getJson('/api/contents?page=missing')->assertNotFound();
+
+        $admin = User::factory()->create();
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/admin/contents/footer', [
+                'items' => [
+                    [
+                        'key' => 'phone',
+                        'type' => 'url',
+                        'label' => 'changed',
+                        'value_th' => '02-999-0000',
+                        'value_en' => '02-999-0000',
+                        'sort_order' => 9,
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('items.0.value_th', '02-999-0000')
+            ->assertJsonPath('items.0.type', 'text')
+            ->assertJsonPath('items.0.label', 'โทรศัพท์')
+            ->assertJsonPath('items.0.sort_order', 1);
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/admin/contents/footer', [
+                'items' => [
+                    ['key' => 'new_key', 'value_th' => 'ใหม่', 'value_en' => null],
+                ],
+            ])
+            ->assertUnprocessable();
+    }
+
+    public function test_registration_enforces_quota_close_and_duplicate_email(): void
+    {
+        $event = Event::factory()->create([
+            'slug' => 'open-show',
+            'capacity' => 1,
+        ]);
+
+        $this->postJson('/api/events/open-show/registrations', [
+            'first_name' => 'สมชาย',
+            'last_name' => 'ใจดี',
+            'email' => 'Somchai@Example.com',
+            'phone' => '+66 81-234-5678',
+            'company' => '',
+            'locale' => 'th',
+        ])->assertCreated()
+            ->assertJsonPath('registration.email', 'somchai@example.com')
+            ->assertJsonPath('registration.phone', '0812345678')
+            ->assertJsonPath('registration.company', null);
+
+        $this->assertMatchesRegularExpression('/^VC-[A-Z2-9]{6}$/', (string) Registration::query()->value('code'));
+
+        $this->postJson('/api/events/open-show/registrations', $this->person('somchai@example.com'))
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'duplicate_email');
+
+        $this->postJson('/api/events/open-show/registrations', $this->person('other@example.com'))
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'quota_full');
+
+        $closed = Event::factory()->create([
+            'slug' => 'closed-show',
+            'registration_close_at' => now()->subMinute(),
+            'start_at' => now()->addDay(),
+            'end_at' => now()->addDay()->addHours(2),
+        ]);
+
+        $this->postJson('/api/events/'.$closed->slug.'/registrations', $this->person('closed@example.com'))
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'registration_closed');
+
+        $past = Event::factory()->create([
+            'slug' => 'past-show',
+            'start_at' => now()->subDays(2),
+            'end_at' => now()->subDay(),
+            'registration_close_at' => now()->subDays(3),
+        ]);
+
+        $this->postJson('/api/events/'.$past->slug.'/registrations', $this->person('past@example.com'))
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'registration_closed');
+
+        $this->postJson('/api/events/missing-show/registrations', $this->person('none@example.com'))
+            ->assertNotFound();
+    }
+
+    public function test_registration_stays_open_at_the_exact_close_time(): void
+    {
+        $close = now()->addHour()->startOfSecond();
+        Event::factory()->create([
+            'slug' => 'edge-show',
+            'registration_close_at' => $close,
+            'start_at' => $close->copy()->addDay(),
+            'end_at' => $close->copy()->addDay()->addHours(2),
+        ]);
+
+        $this->travelTo($close);
+
+        $this->postJson('/api/events/edge-show/registrations', $this->person('edge@example.com'))
+            ->assertCreated();
+    }
+
+    public function test_admin_event_rules_cover_upload_and_registration_export(): void
+    {
+        $admin = User::factory()->create();
+        $this->actingAs($admin, 'sanctum');
+
+        $created = $this->postJson('/api/admin/events', $this->eventPayload([
+            'title_en' => null,
+            'excerpt_en' => null,
+            'description_en' => null,
+            'location_en' => null,
+        ]));
+
+        $created->assertCreated()->assertJsonPath('event.title_en', null);
+        $eventId = $created->json('event.id');
+
+        $this->postJson('/api/admin/events', $this->eventPayload([
+            'slug' => 'missing-thai',
+            'title_th' => '',
+        ]))->assertUnprocessable()->assertJsonValidationErrors('title_th');
+
+        Registration::factory()->create([
+            'event_id' => $eventId,
+            'first_name' => 'สมหญิง',
+            'last_name' => 'ดนตรี',
+            'email' => 'somying@example.com',
+            'code' => 'VC-KEEP01',
+        ]);
+        Registration::factory()->create([
+            'event_id' => $eventId,
+            'email' => 'second@example.com',
+            'code' => 'VC-KEEP02',
+        ]);
+
+        $this->putJson('/api/admin/events/'.$eventId, $this->eventPayload([
+            'capacity' => 1,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('capacity');
+
+        $this->deleteJson('/api/admin/events/'.$eventId)
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'has_registrations');
+
+        $this->putJson('/api/admin/events/'.$eventId, $this->eventPayload([
+            'status' => 'draft',
+            'capacity' => 2,
+        ]))->assertOk()->assertJsonPath('event.status', 'draft');
+
+        $this->getJson('/api/events/sample-show')->assertNotFound();
+
+        $this->getJson('/api/admin/events/'.$eventId.'/registrations?q=somying')
+            ->assertOk()
+            ->assertJsonPath('data.0.email', 'somying@example.com')
+            ->assertJsonPath('meta.total', 1);
+
+        $export = $this->get('/api/admin/events/'.$eventId.'/registrations/export?q=somying');
+        $export->assertOk();
+        $this->assertStringContainsString('somying@example.com', $export->streamedContent());
+        $this->assertStringContainsString('VC-KEEP01', $export->streamedContent());
+
+        foreach (Registration::query()->where('event_id', $eventId)->pluck('id') as $registrationId) {
+            $this->deleteJson('/api/admin/events/'.$eventId.'/registrations/'.$registrationId)
+                ->assertNoContent();
+        }
+
+        $this->deleteJson('/api/admin/events/'.$eventId)->assertNoContent();
+
+        $uploadEvent = Event::factory()->create();
+        Storage::fake('public');
+
+        $jpeg = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+        $this->post('/api/admin/events/'.$uploadEvent->id.'/cover', [
+            'cover' => UploadedFile::fake()->createWithContent('cover.png', $jpeg),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $this->assertNotNull($uploadEvent->fresh()->cover_image);
+        Storage::disk('public')->assertExists(
+            str_replace('/storage/', '', (string) parse_url((string) $uploadEvent->fresh()->cover_image, PHP_URL_PATH))
+        );
+
+        $this->post('/api/admin/events/'.$uploadEvent->id.'/cover', [
+            'cover' => UploadedFile::fake()->create('notes.gif', 20, 'image/gif'),
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+
+        $this->post('/api/admin/events/'.$uploadEvent->id.'/cover', [
+            'cover' => UploadedFile::fake()->create('big.jpg', 3000, 'image/jpeg'),
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+    }
+
+    public function test_public_event_list_reports_full_and_past_phases(): void
+    {
+        $full = Event::factory()->create([
+            'slug' => 'full-show',
+            'capacity' => 1,
+            'start_at' => now()->addDays(3),
+            'end_at' => now()->addDays(3)->addHours(2),
+            'registration_close_at' => now()->addDays(2),
+        ]);
+        Registration::factory()->create(['event_id' => $full->id]);
+
+        Event::factory()->create([
+            'slug' => 'already-past',
+            'start_at' => now()->subDays(3),
+            'end_at' => now()->subDays(3)->addHours(2),
+            'registration_close_at' => now()->subDays(4),
+        ]);
+
+        Event::factory()->create([
+            'slug' => 'hidden-draft',
+            'status' => 'draft',
+        ]);
+
+        $response = $this->getJson('/api/events?locale=th')->assertOk();
+        $phases = collect($response->json('events'))->pluck('phase', 'slug');
+
+        $this->assertSame('full', $phases['full-show']);
+        $this->assertSame(0, collect($response->json('events'))->firstWhere('slug', 'full-show')['seats_remaining']);
+        $this->assertSame('past', $phases['already-past']);
+        $this->assertArrayNotHasKey('hidden-draft', $phases->all());
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function eventPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'slug' => 'sample-show',
+            'title_th' => 'คอนเสิร์ตตัวอย่าง',
+            'title_en' => 'Sample show',
+            'excerpt_th' => 'คำโปรย',
+            'excerpt_en' => 'Excerpt',
+            'description_th' => 'รายละเอียด',
+            'description_en' => 'Details',
+            'cover_image' => null,
+            'start_at' => now()->addDays(10)->toIso8601String(),
+            'end_at' => now()->addDays(10)->addHours(3)->toIso8601String(),
+            'location_th' => 'กรุงเทพฯ',
+            'location_en' => 'Bangkok',
+            'map_url' => 'https://www.google.com/maps/search/?api=1&query=Bangkok',
+            'capacity' => 20,
+            'registration_close_at' => now()->addDays(9)->toIso8601String(),
+            'status' => 'published',
+            'is_featured' => false,
+        ], $overrides);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function person(string $email): array
+    {
+        return [
+            'first_name' => 'ทดสอบ',
+            'last_name' => 'ระบบ',
+            'email' => $email,
+            'phone' => '0890001122',
+            'locale' => 'th',
+        ];
+    }
+}
