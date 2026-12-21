@@ -1,0 +1,165 @@
+{
+  "metadata": {
+    "title": "VibeCheck",
+    "description": "A directory of free concerts you can register for. Reserve a seat before the quota fills."
+  },
+  "badges": {
+    "free": "Free",
+    "full": "Full",
+    "registrationClosed": "Registration closed",
+    "featured": "Featured",
+    "past": "Past"
+  },
+  "events": {
+    "spotsLeft": "{count} seats left",
+    "registered": "{count} of {capacity} registered",
+    "registrationCloses": "Registration closes: {date} · {time}"
+  },
+  "validation": {
+    "required": "This field is required",
+    "email": "Enter a valid email address",
+    "phone": "Enter a valid phone number",
+    "minLength": "Must be at least {min} characters",
+    "maxLength": "Must be at most {max} characters",
+    "min": "Must be at least {min}",
+    "max": "Must be at most {max}",
+    "invalid": "This value is invalid"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFound": "We couldn't find that page.",
+    "eventNotFound": "We couldn't find that concert."
+  },
+  "localeSwitcher": {
+    "label": "Language",
+    "th": "ไทย",
+    "en": "English",
+    "home": "Back to home"
+  },
+  "nav": {
+    "home": "Home",
+    "event": "Event",
+    "register": "Contact Us",
+    "open": "Open menu",
+    "close": "Close menu",
+    "primary": "Primary"
+  },
+  "homePage": {
+    "details": "View details",
+    "register": "Register",
+    "aboutTitle": "Great Live Music, Open to All",
+    "aboutLead": "Every live performance carries its own magic. VibeCheck curates free-entry stages to bring artists and audiences closer together.",
+    "aboutDetail": "Simply choose the concert you want to experience, register in a few quick steps, and claim your entry pass ahead of the crowd.",
+    "upcoming": "Upcoming events",
+    "viewAll": "View all events",
+    "explore": "Explore all events",
+    "contact": "Contact the team",
+    "kicker": "Free Concert",
+    "freeShort": "Free",
+    "countdown": "Countdown to showtime",
+    "days": "Days",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "seconds": "Seconds",
+    "started": "This show has started",
+    "registerNote": "This show is free. Register to reserve one of the {count} seats still open."
+  },
+  "contactPage": {
+    "title": "Contact Us",
+    "subtitle": "If you have any questions or need more information,\nplease feel free to reach out to us via the channels below.",
+    "address": "Address",
+    "contact": "Contact Info",
+    "phone": "Phone",
+    "email": "Email",
+    "hours": "Opening Hours",
+    "social": "Follow Us",
+    "map": "Map"
+  },
+  "footerNav": {
+    "menu": "Menu",
+    "visit": "Address",
+    "explore": "Explore",
+    "contact": "Contact",
+    "social": "Social",
+    "email": "Email",
+    "phone": "Phone"
+  },
+  "eventsPage": {
+    "title": "All Events",
+    "subtitle": "Free standing-room concerts, with no ticket price.\nPick a show and register before the quota fills.",
+    "statusLabel": "Event status",
+    "upcoming": "Upcoming Events",
+    "past": "Past Events",
+    "searchLabel": "Search events",
+    "searchPlaceholder": "Search by name, artist, or place",
+    "categoryLabel": "Category",
+    "categories": {
+      "all": "All Categories",
+      "live": "Live music",
+      "concert": "Concert",
+      "workshop": "Workshop",
+      "community": "Community event"
+    },
+    "resultCount": "{count, plural, one {# event} other {# events}}",
+    "empty": "No events match your search or filters.",
+    "emptyTab": "No events in this tab yet.",
+    "reset": "Reset filters",
+    "loadMore": "Load more"
+  },
+  "eventDetail": {
+    "timeLocation": "Time & Location",
+    "backToEvents": "Back to all events",
+    "openMaps": "Open Google Maps",
+    "statusUpcoming": "Upcoming",
+    "statusPast": "Past",
+    "statusFull": "Full",
+    "statusClosed": "Registration closed",
+    "statusFullNote": "This event is full, so registration is closed.",
+    "statusClosedNote": "Registration is closed.",
+    "statusPastNote": "This event has ended, so registration is closed.",
+    "mapLabel": "Venue map",
+    "relatedTitle": "Other events"
+  },
+  "registrationErrors": {
+    "duplicate_email": "This email is already registered for this event.",
+    "quota_full": "This event is at capacity.",
+    "registration_closed": "Registration is closed.",
+    "event_past": "This event has already ended.",
+    "consent_required": "Please give consent before submitting.",
+    "invalid": "Some details are invalid."
+  },
+  "registerModal": {
+    "title": "Register",
+    "close": "Close",
+    "event": "Event",
+    "chooseEvent": "Choose an event",
+    "noEvents": "No events are open for registration.",
+    "name": "Full name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "phone": "Phone number",
+    "company": "Company / Institution",
+    "consent": "I consent to use this information for event registration",
+    "seats": "Number of seats",
+    "seatOption": "{count, plural, one {# seat} other {# seats}}",
+    "submit": "Confirm Registration",
+    "submitting": "Sending",
+    "successTitle": "Registration confirmed!",
+    "codeLabel": "Registration code",
+    "codeHint": "Keep this code and take a screenshot to show at the event.",
+    "duplicateWarning": "This email is already registered. Registering again will issue a new code.",
+    "additionalCodeHint": "This is an additional registration. The code above is a new code. Keep it and take a screenshot to show at the event.",
+    "nameSummary": "Name",
+    "eventSummary": "Event",
+    "seatsSummary": "Seats",
+    "closeWindow": "Close window",
+    "required": "This field is required",
+    "emailInvalid": "Enter a valid email address",
+    "phoneIncomplete": "Enter all 9–10 digits",
+    "phoneInvalid": "Enter a 9–10 digit number starting with 0",
+    "seatsInvalid": "Choose from 1 seat up to the seats still available",
+    "seatsDecrease": "Decrease seats",
+    "seatsIncrease": "Increase seats"
+  }
+}
