@@ -81,7 +81,7 @@ export function HeroBanner({ event }: { event: FeaturedEvent | null }) {
 
       <Shell className="relative flex w-full flex-col justify-center py-10 md:py-12">
         <motion.div
-          className="grid w-full items-center gap-10 md:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)] md:gap-8 lg:gap-16 min-[1440px]:gap-20"
+          className="grid w-full items-center gap-10 md:grid-cols-[minmax(0,1.32fr)_minmax(16.5rem,0.78fr)] md:gap-8 lg:gap-16 min-[1440px]:gap-20"
           initial={reduce ? false : "hidden"}
           animate="show"
           variants={{
@@ -92,7 +92,7 @@ export function HeroBanner({ event }: { event: FeaturedEvent | null }) {
           <motion.div variants={column} className="min-w-0">
             <motion.h1
               variants={item}
-              className="text-[clamp(2.75rem,1.2rem+4.6vw,5.75rem)] leading-[1.12] font-extrabold tracking-normal text-white"
+              className="text-[clamp(2rem,4.2vw,3.75rem)] leading-[1.08] font-extrabold tracking-normal text-balance text-white"
             >
               {event?.title || "VibeCheck"}
             </motion.h1>
