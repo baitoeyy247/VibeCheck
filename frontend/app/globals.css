@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8f9fa;
+  --foreground: #1e1b24;
+  --surface: #ffffff;
+  --muted: #f3efe9;
+  --muted-foreground: #5e5668;
+  --primary: #aa4465;
+  --primary-foreground: #ffffff;
+  --secondary: #f3817a;
+  --secondary-foreground: #5b1d48;
+  --plum: #5b1d48;
+  --peach: #f6c89f;
+  --coral: #f3817a;
+  --border: #eadfd4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-plum: var(--plum);
+  --color-peach: var(--peach);
+  --color-coral: var(--coral);
+  --color-border: var(--border);
+  --font-sans: var(--font-family-en), var(--font-family-thai), ui-sans-serif, system-ui, sans-serif;
+  --font-en: var(--font-family-en), var(--font-family-thai), ui-sans-serif, system-ui, sans-serif;
+  --font-thai: var(--font-family-thai), var(--font-family-en), sans-serif;
+}
+
+html {
+  scroll-padding-top: 6.5rem;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+::selection {
+  background: var(--peach);
+  color: var(--plum);
+}
