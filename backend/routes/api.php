@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\AuthController;
 use App\Http\Controllers\Api\Admin\ContentController as AdminContentController;
 use App\Http\Controllers\Api\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Api\Admin\RegistrationController as AdminRegistrationController;
+use App\Http\Controllers\Api\Admin\UploadController;
 use App\Http\Controllers\Api\ContentController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\RegistrationController;
@@ -30,6 +31,7 @@ Route::prefix('admin')->group(function () {
         Route::put('/events/{event}', [AdminEventController::class, 'update']);
         Route::delete('/events/{event}', [AdminEventController::class, 'destroy']);
         Route::post('/events/{event}/cover', [AdminEventController::class, 'uploadCover']);
+        Route::post('/uploads', [UploadController::class, 'store']);
 
         Route::get('/events/{event}/registrations/export', [AdminRegistrationController::class, 'export']);
         Route::get('/events/{event}/registrations', [AdminRegistrationController::class, 'index']);

@@ -71,11 +71,13 @@ class ContentController extends Controller
                 'value_th' => $row->value_th,
                 'value_en' => $row->value_en,
                 'sort_order' => $row->sort_order,
+                'updated_at' => $row->updated_at?->toIso8601String(),
             ])
             ->values();
 
         return [
             'page' => $page->value,
+            'updated_at' => $items->max('updated_at'),
             'items' => $items,
         ];
     }

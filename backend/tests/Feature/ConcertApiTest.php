@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Mail\RegistrationConfirmationMail;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\SiteContent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -78,7 +80,8 @@ class ConcertApiTest extends TestCase
             ->assertJsonPath('items.0.value_th', '02-999-0000')
             ->assertJsonPath('items.0.type', 'text')
             ->assertJsonPath('items.0.label', 'โทรศัพท์')
-            ->assertJsonPath('items.0.sort_order', 1);
+            ->assertJsonPath('items.0.sort_order', 1)
+            ->assertJsonPath('page', 'footer');
 
         $this->actingAs($admin, 'sanctum')
             ->putJson('/api/admin/contents/footer', [
@@ -213,6 +216,64 @@ class ConcertApiTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_registration_sends_a_confirmation_email_and_notes_a_repeat_booking(): void
+    {
+        Mail::fake();
+
+        Event::factory()->create([
+            'slug' => 'mail-show',
+            'title_th' => 'งานเมลทดสอบ',
+            'title_en' => 'Mail Test Show',
+            'location_th' => 'กรุงเทพฯ',
+            'location_en' => 'Bangkok',
+            'capacity' => 5,
+        ]);
+
+        $first = $this->postJson('/api/events/mail-show/registrations', $this->person('mail@example.com', 2));
+        $first->assertCreated();
+
+        Mail::assertSent(RegistrationConfirmationMail::class, function (RegistrationConfirmationMail $mail) use ($first) {
+            return $mail->hasTo('mail@example.com')
+                && $mail->duplicateEmail === false
+                && $mail->registration->code === $first->json('registration.code')
+                && $mail->registration->seats === 2;
+        });
+
+        $second = $this->postJson('/api/events/mail-show/registrations', [
+            ...$this->person('mail@example.com', 1),
+            'locale' => 'en',
+        ]);
+        $second->assertCreated();
+
+        Mail::assertSent(RegistrationConfirmationMail::class, function (RegistrationConfirmationMail $mail) use ($second) {
+            return $mail->hasTo('mail@example.com')
+                && $mail->duplicateEmail === true
+                && $mail->registration->code === $second->json('registration.code')
+                && $mail->registration->locale === 'en';
+        });
+
+        Mail::assertSentCount(2);
+    }
+
+    public function test_registration_still_succeeds_when_the_confirmation_email_fails(): void
+    {
+        Event::factory()->create([
+            'slug' => 'mail-fail-show',
+            'capacity' => 3,
+        ]);
+
+        Mail::shouldReceive('to')
+            ->once()
+            ->with('keep-going@example.com')
+            ->andThrow(new \RuntimeException('SMTP unavailable'));
+
+        $this->postJson('/api/events/mail-fail-show/registrations', $this->person('keep-going@example.com'))
+            ->assertCreated()
+            ->assertJsonPath('registration.email', 'keep-going@example.com');
+
+        $this->assertSame(1, Registration::query()->where('email', 'keep-going@example.com')->count());
+    }
+
     public function test_registration_stays_open_at_the_exact_close_time(): void
     {
         $close = now()->addHour()->startOfSecond();
@@ -306,6 +367,10 @@ class ConcertApiTest extends TestCase
         Storage::disk('public')->assertExists(
             str_replace('/storage/', '', (string) parse_url((string) $uploadEvent->fresh()->cover_image, PHP_URL_PATH))
         );
+
+        $this->post('/api/admin/uploads', [
+            'file' => UploadedFile::fake()->createWithContent('banner.png', $jpeg),
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonStructure(['url']);
 
         $this->post('/api/admin/events/'.$uploadEvent->id.'/cover', [
             'cover' => UploadedFile::fake()->create('notes.gif', 20, 'image/gif'),

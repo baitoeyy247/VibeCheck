@@ -52,6 +52,7 @@ class EventController extends Controller
     public function store(StoreEventRequest $request): JsonResponse
     {
         $event = Event::query()->create($request->validated());
+        $this->keepSingleFeatured($event);
         $event->loadBookedSeats();
 
         return response()->json([
@@ -71,6 +72,7 @@ class EventController extends Controller
     public function update(UpdateEventRequest $request, Event $event): JsonResponse
     {
         $event->update($request->validated());
+        $this->keepSingleFeatured($event);
         $event->loadBookedSeats();
 
         return response()->json([
@@ -106,6 +108,18 @@ class EventController extends Controller
         return response()->json([
             'event' => EventPayload::admin($event),
         ]);
+    }
+
+    private function keepSingleFeatured(Event $event): void
+    {
+        if (! $event->is_featured) {
+            return;
+        }
+
+        Event::query()
+            ->where('id', '!=', $event->id)
+            ->where('is_featured', true)
+            ->update(['is_featured' => false]);
     }
 
     private function deleteStoredCover(?string $url): void

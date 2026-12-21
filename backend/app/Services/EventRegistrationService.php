@@ -4,11 +4,14 @@ namespace App\Services;
 
 use App\Enums\EventStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Mail\RegistrationConfirmationMail;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Support\RegistrationCode;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class EventRegistrationService
 {
@@ -17,7 +20,7 @@ class EventRegistrationService
      */
     public function register(string $slug, array $data): Registration
     {
-        return DB::transaction(function () use ($slug, $data) {
+        [$registration, $duplicateEmail] = DB::transaction(function () use ($slug, $data) {
             $event = Event::query()
                 ->where('slug', $slug)
                 ->withBookedSeats()
@@ -44,8 +47,16 @@ class EventRegistrationService
                 $this->registrationClosed();
             }
 
-            return $this->createRegistration($event, $data);
+            $duplicateEmail = $event->registrations()
+                ->where('email', $data['email'])
+                ->exists();
+
+            return [$this->createRegistration($event, $data), $duplicateEmail];
         });
+
+        $this->sendConfirmation($registration, $duplicateEmail);
+
+        return $registration;
     }
 
     /**
@@ -71,6 +82,25 @@ class EventRegistrationService
         }
 
         throw new \RuntimeException('Could not allocate a registration code.');
+    }
+
+    private function sendConfirmation(Registration $registration, bool $duplicateEmail): void
+    {
+        try {
+            $registration->loadMissing('event');
+
+            Mail::to($registration->email)->send(
+                new RegistrationConfirmationMail($registration, $duplicateEmail),
+            );
+        } catch (\Throwable $exception) {
+            Log::error('Registration confirmation email failed.', [
+                'registration_id' => $registration->id,
+                'event_id' => $registration->event_id,
+                'email' => $registration->email,
+                'code' => $registration->code,
+                'message' => $exception->getMessage(),
+            ]);
+        }
     }
 
     private function registrationClosed(): never

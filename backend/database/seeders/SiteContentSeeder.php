@@ -23,10 +23,13 @@ class SiteContentSeeder extends Seeder
     private function rows(): array
     {
         return [
-            $this->row('header', 'brand_name', 'text', 'ชื่อเว็บ', 'VibeCheck', 'VibeCheck', 1),
-            $this->row('header', 'nav_home', 'text', 'เมนูหน้าแรก', 'หน้าแรก', 'Home', 2),
-            $this->row('header', 'nav_events', 'text', 'เมนูอีเวนต์', 'อีเวนต์', 'Event', 3),
-            $this->row('header', 'nav_contact', 'text', 'เมนูติดต่อ', 'ติดต่อเรา', 'Contact Us', 4),
+            $this->row('header', 'logo', 'image', 'โลโก้', '/images/vibecheck-logo.png', null, 1),
+            $this->row('header', 'brand_name', 'text', 'ชื่อเว็บ', 'VibeCheck', 'VibeCheck', 2),
+            $this->row('header', 'nav_home', 'text', 'เมนูหน้าแรก', 'หน้าแรก', 'Home', 3),
+            $this->row('header', 'nav_events', 'text', 'เมนูรวม event', 'อีเวนต์', 'Event', 4),
+            $this->row('header', 'nav_event_detail', 'text', 'เมนูรายละเอียด event', 'รายละเอียดงาน', 'Event details', 5),
+            $this->row('header', 'nav_contact', 'text', 'เมนูติดต่อเรา', 'ติดต่อเรา', 'Contact Us', 6),
+            $this->row('header', 'cta_label', 'text', 'คำบนปุ่ม CTA', 'ติดต่อเรา', 'Contact Us', 7),
 
             $this->row('home', 'hero_kicker', 'text', 'ข้อความนำ', 'ไม่มีค่าบัตร', 'No ticket fee', 1),
             $this->row('home', 'hero_title', 'text', 'หัวข้อหลัก', 'รวมคอนเสิร์ตฟรี ที่นั่งมีจำกัด', 'Free concerts, limited seats', 2),
@@ -77,14 +80,15 @@ class SiteContentSeeder extends Seeder
             $this->row('contact', 'instagram', 'url', 'Instagram', 'https://www.instagram.com', 'https://www.instagram.com', 9),
             $this->row('contact', 'line', 'url', 'LINE', 'https://line.me', 'https://line.me', 10),
 
-            $this->row('footer', 'description', 'textarea', 'คำอธิบายท้ายหน้า', "รวมคอนเสิร์ตฟรี\nที่เปิดให้ลงทะเบียน\nจองที่นั่งก่อนโควตาเต็ม", "Free concerts you can register for.\nReserve a seat before the quota fills.", 1),
-            $this->row('footer', 'address', 'text', 'ที่อยู่', 'ศูนย์หนังสือจุฬาฯ ชั้น 17 อาคารวิทยกิตติ์, ถ. พญาไท แขวงวังใหม่ เขตปทุมวัน กรุงเทพมหานคร 10330', 'Chula Book Center, 17th Floor, Wittayakit Building, Phaya Thai Rd, Wang Mai, Pathum Wan, Bangkok 10330', 2),
-            $this->row('footer', 'email', 'text', 'อีเมล', 'contact@vibecheek.com', 'contact@vibecheek.com', 3),
-            $this->row('footer', 'phone', 'text', 'โทรศัพท์', '02-123-4567', '02-123-4567', 4),
-            $this->row('footer', 'facebook', 'url', 'Facebook', 'https://www.facebook.com', null, 5),
-            $this->row('footer', 'instagram', 'url', 'Instagram', 'https://www.instagram.com', null, 6),
-            $this->row('footer', 'line', 'url', 'LINE', 'https://line.me', null, 7),
-            $this->row('footer', 'copyright', 'text', 'ลิขสิทธิ์', '© 2026 VibeCheck สงวนลิขสิทธิ์', '© 2026 VibeCheck. All rights reserved.', 8),
+            $this->row('footer', 'logo', 'image', 'โลโก้', '/images/vibecheck-logo.png', null, 1),
+            $this->row('footer', 'description', 'textarea', 'คำอธิบายท้ายหน้า', "รวมคอนเสิร์ตฟรี\nที่เปิดให้ลงทะเบียน\nจองที่นั่งก่อนโควตาเต็ม", "Free concerts you can register for.\nReserve a seat before the quota fills.", 2),
+            $this->row('footer', 'address', 'text', 'ที่อยู่', 'ศูนย์หนังสือจุฬาฯ ชั้น 17 อาคารวิทยกิตติ์, ถ. พญาไท แขวงวังใหม่ เขตปทุมวัน กรุงเทพมหานคร 10330', 'Chula Book Center, 17th Floor, Wittayakit Building, Phaya Thai Rd, Wang Mai, Pathum Wan, Bangkok 10330', 3),
+            $this->row('footer', 'email', 'text', 'อีเมล', 'contact@vibecheek.com', 'contact@vibecheek.com', 4),
+            $this->row('footer', 'phone', 'text', 'โทรศัพท์', '02-123-4567', '02-123-4567', 5),
+            $this->row('footer', 'facebook', 'url', 'Facebook', 'https://www.facebook.com', null, 6),
+            $this->row('footer', 'instagram', 'url', 'Instagram', 'https://www.instagram.com', null, 7),
+            $this->row('footer', 'line', 'url', 'LINE', 'https://line.me', null, 8),
+            $this->row('footer', 'copyright', 'text', 'ลิขสิทธิ์', '© 2026 VibeCheck สงวนลิขสิทธิ์', '© 2026 VibeCheck. All rights reserved.', 9),
         ];
     }
 
