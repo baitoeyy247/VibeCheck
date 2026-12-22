@@ -16,7 +16,12 @@ export async function GET(
   await connection();
   const { slug } = await context.params;
   const locale = localeOf(new URL(request.url).searchParams.get("locale"));
-  const events = await getEvents();
+  let events;
+  try {
+    events = await getEvents();
+  } catch {
+    return Response.json({ error: "unavailable" }, { status: 503, headers: noStore });
+  }
   const payload = eventDetailPayload(events, slug, locale, Date.now());
   if (!payload?.event) {
     return Response.json({ error: "not_found" }, { status: 404, headers: noStore });

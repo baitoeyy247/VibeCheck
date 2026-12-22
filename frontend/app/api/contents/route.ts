@@ -17,8 +17,12 @@ export async function GET(request: Request) {
   }
 
   const locale = localeOf(url.searchParams.get("locale"));
-  const payload = await getPublicContents(page, locale);
-  const items = Object.entries(payload.contents).map(([key, value]) => ({ key, value }));
+  try {
+    const payload = await getPublicContents(page, locale);
+    const items = Object.entries(payload.contents).map(([key, value]) => ({ key, value }));
 
-  return Response.json({ page: payload.page, locale: payload.locale, items }, { headers: noStore });
+    return Response.json({ page: payload.page, locale: payload.locale, items }, { headers: noStore });
+  } catch {
+    return Response.json({ error: "unavailable" }, { status: 503, headers: noStore });
+  }
 }

@@ -128,14 +128,19 @@ export async function fetchBackend(path: string, options: FetchBackendOptions = 
   throw lastError;
 }
 
-async function readBackend(path: string): Promise<{ status: number; body: unknown }> {
-  const response = await fetchBackend(path);
+const eventFetchOptions: FetchBackendOptions = { attempts: 3, timeoutMs: 4000 };
+
+async function readBackend(
+  path: string,
+  options: FetchBackendOptions = {},
+): Promise<{ status: number; body: unknown }> {
+  const response = await fetchBackend(path, options);
   const body = await response.json().catch(() => null);
   return { status: response.status, body };
 }
 
 export const fetchEvents = cache(async function fetchEvents(): Promise<Event[]> {
-  const { status, body } = await readBackend("/events");
+  const { status, body } = await readBackend("/events", eventFetchOptions);
   if (status !== 200 || !body || typeof body !== "object" || !Array.isArray((body as { events?: unknown }).events)) {
     throw new Error(`Backend events request failed (${status})`);
   }
@@ -146,7 +151,7 @@ export const fetchEvents = cache(async function fetchEvents(): Promise<Event[]> 
 });
 
 export const fetchEventBySlug = cache(async function fetchEventBySlug(slug: string): Promise<Event | null> {
-  const { status, body } = await readBackend(`/events/${encodeURIComponent(slug)}`);
+  const { status, body } = await readBackend(`/events/${encodeURIComponent(slug)}`, eventFetchOptions);
   if (status === 404) return null;
   if (status !== 200 || !body || typeof body !== "object") {
     throw new Error(`Backend event request failed (${status})`);

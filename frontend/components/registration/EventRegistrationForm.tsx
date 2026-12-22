@@ -82,6 +82,7 @@ export function EventRegistrationForm({
   const copyText = (key: keyof RegistrationCopy, fallback: string) => copy?.[key]?.trim() || fallback;
   const validation = useTranslations("validation");
   const errors = useTranslations("registrationErrors");
+  const genericErrors = useTranslations("errors");
   const requiredMessage = copyText("required", t("required"));
   const consentRequiredMessage = copyText("consentRequired", errors("consent_required"));
   const maxLengthMessage = (max: number) =>
@@ -240,19 +241,26 @@ export function EventRegistrationForm({
       const alreadyRegistered = await lookupDuplicate(parsed.data.email);
       if (alreadyRegistered === null) return;
       setSubmitting(true);
-      const response = await fetch(`${backendApiBase()}/events/${encodeURIComponent(slug)}/registrations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          first_name: parsed.data.first_name,
-          last_name: parsed.data.last_name,
-          email: parsed.data.email,
-          phone: parsed.data.phone,
-          company: parsed.data.company,
-          locale,
-          seats: parsed.data.seats,
-        }),
-      });
+      let response: Response;
+      try {
+        response = await fetch(`${backendApiBase()}/events/${encodeURIComponent(slug)}/registrations`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            first_name: parsed.data.first_name,
+            last_name: parsed.data.last_name,
+            email: parsed.data.email,
+            phone: parsed.data.phone,
+            company: parsed.data.company,
+            locale,
+            seats: parsed.data.seats,
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+      } catch {
+        setServerError(genericErrors("generic"));
+        return;
+      }
       const payload = (await response.json().catch(() => null)) as {
         code?: string;
         registration?: { code?: string; seats?: number };

@@ -232,7 +232,7 @@ class ConcertApiTest extends TestCase
         $first = $this->postJson('/api/events/mail-show/registrations', $this->person('mail@example.com', 2));
         $first->assertCreated();
 
-        Mail::assertSent(RegistrationConfirmationMail::class, function (RegistrationConfirmationMail $mail) use ($first) {
+        Mail::assertQueued(RegistrationConfirmationMail::class, function (RegistrationConfirmationMail $mail) use ($first) {
             return $mail->hasTo('mail@example.com')
                 && $mail->duplicateEmail === false
                 && $mail->registration->code === $first->json('registration.code')
@@ -245,14 +245,14 @@ class ConcertApiTest extends TestCase
         ]);
         $second->assertCreated();
 
-        Mail::assertSent(RegistrationConfirmationMail::class, function (RegistrationConfirmationMail $mail) use ($second) {
+        Mail::assertQueued(RegistrationConfirmationMail::class, function (RegistrationConfirmationMail $mail) use ($second) {
             return $mail->hasTo('mail@example.com')
                 && $mail->duplicateEmail === true
                 && $mail->registration->code === $second->json('registration.code')
                 && $mail->registration->locale === 'en';
         });
 
-        Mail::assertSentCount(2);
+        Mail::assertQueuedCount(2);
     }
 
     public function test_registration_still_succeeds_when_the_confirmation_email_fails(): void

@@ -18,6 +18,7 @@ import type { DetailPhase } from "@/lib/eventPhase";
 import { pickLocalized } from "@/lib/localized";
 import { registrationCopyFromContents } from "@/lib/registrationCopy";
 import { getEventBySlug, getEvents, getSiteContents } from "@/services/api";
+import type { Event } from "@/types/event";
 
 export const instant = false;
 
@@ -70,9 +71,13 @@ export async function generateMetadata({
   const { slug } = await params;
   const locale = await getLocale();
   if (!hasLocale(routing.locales, locale)) return {};
-  const event = await getEventBySlug(slug);
-  if (!event) return {};
-  return { title: pickLocalized(event, "title", locale as Locale) };
+  try {
+    const event = await getEventBySlug(slug);
+    if (!event) return {};
+    return { title: pickLocalized(event, "title", locale as Locale) };
+  } catch {
+    return {};
+  }
 }
 
 export default function EventDetailPage({
@@ -110,8 +115,11 @@ async function EventDetailContent({
   await connection();
   // eslint-disable-next-line react-hooks/purity -- request time, after connection()
   const now = Date.now();
-  const [events, contents, badges, eventsCopy, home, detail, format] = await Promise.all([
-    getEvents(),
+  const [currentResult, events, contents, badges, eventsCopy, home, detail, format] = await Promise.all([
+    getEventBySlug(slug)
+      .then((event) => ({ ok: true as const, event }))
+      .catch(() => ({ ok: false as const, event: null })),
+    getEvents().catch(() => [] as Event[]),
     getSiteContents(locale as Locale, "event_detail"),
     getTranslations("badges"),
     getTranslations("events"),
@@ -120,7 +128,16 @@ async function EventDetailContent({
     getFormatter(),
   ]);
 
-  const detailPayload = eventDetailPayload(events, slug, locale, now);
+  const current = currentResult.event ?? events.find((item) => item.slug === slug) ?? null;
+  if (!current) {
+    if (!currentResult.ok && events.length === 0) {
+      throw new Error("Backend event request failed");
+    }
+    notFound();
+  }
+
+  const listed = events.some((item) => item.slug === current.slug) ? events : [current, ...events];
+  const detailPayload = eventDetailPayload(listed, slug, locale, now);
   if (!detailPayload?.event) {
     notFound();
   }

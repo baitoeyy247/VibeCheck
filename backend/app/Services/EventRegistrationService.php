@@ -89,7 +89,7 @@ class EventRegistrationService
         try {
             $registration->loadMissing('event');
 
-            Mail::to($registration->email)->send(
+            Mail::to($registration->email)->queue(
                 new RegistrationConfirmationMail($registration, $duplicateEmail),
             );
         } catch (\Throwable $exception) {
