@@ -9,7 +9,7 @@ function byStartTime(a: Event, b: Event) {
 
 export async function getEvents(): Promise<Event[]> {
   const events = await fetchEvents();
-  return events.sort(byStartTime);
+  return [...events].sort(byStartTime);
 }
 
 export async function getFeaturedEvent(): Promise<Event | null> {

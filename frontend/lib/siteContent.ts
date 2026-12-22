@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { connection } from "next/server";
 import { fetchBackend, resolveContentMedia } from "@/lib/backendApi";
+import { fallbackSiteContents } from "@/lib/siteContentFallback";
 import {
   contentPages,
   type ContentLocale,
@@ -57,14 +58,26 @@ function parsePublicContents(body: unknown, page: ContentPage, locale: ContentLo
   };
 }
 
+const contentsRequestState = cache(() => ({ unavailable: false }));
+
 async function fetchPublicContents(page: ContentPage, locale: ContentLocale): Promise<PublicContentsResponse> {
-  const query = new URLSearchParams({ page, locale });
-  const response = await fetchBackend(`/contents?${query}`);
-  const body = await response.json().catch(() => null);
-  if (response.status !== 200) {
-    throw new Error(`Backend contents request failed (${response.status})`);
+  const state = contentsRequestState();
+  if (state.unavailable) {
+    throw new Error("Backend contents request skipped");
   }
-  return parsePublicContents(body, page, locale);
+
+  const query = new URLSearchParams({ page, locale });
+  try {
+    const response = await fetchBackend(`/contents?${query}`, { attempts: 1, timeoutMs: 1500 });
+    const body = await response.json().catch(() => null);
+    if (response.status !== 200) {
+      throw new Error(`Backend contents request failed (${response.status})`);
+    }
+    return parsePublicContents(body, page, locale);
+  } catch (error) {
+    state.unavailable = true;
+    throw error;
+  }
 }
 
 function resolveContents(contents: Record<string, string>): Record<string, string> {
@@ -106,14 +119,18 @@ export const getPublicContents = cache(async function getPublicContents(
 });
 
 export async function getSiteContentRows(locale: string, page?: string): Promise<SiteContent[]> {
-  if (page) {
-    if (!isContentPage(page)) return [];
-    const payload = await getPublicContents(page, locale);
-    return toSiteContentRows(payload.page, payload.contents);
-  }
+  try {
+    if (page) {
+      if (!isContentPage(page)) return [];
+      const payload = await getPublicContents(page, locale);
+      return toSiteContentRows(payload.page, payload.contents);
+    }
 
-  const pages = await Promise.all(contentPages.map((contentPage) => getPublicContents(contentPage, locale)));
-  return pages.flatMap((payload) => toSiteContentRows(payload.page, payload.contents));
+    const pages = await Promise.all(contentPages.map((contentPage) => getPublicContents(contentPage, locale)));
+    return pages.flatMap((payload) => toSiteContentRows(payload.page, payload.contents));
+  } catch {
+    return fallbackSiteContents(locale, page && isContentPage(page) ? page : undefined);
+  }
 }
 
 export async function getSiteContentValue(
@@ -122,6 +139,11 @@ export async function getSiteContentValue(
   key: string,
 ): Promise<string> {
   if (!isContentPage(page)) return "";
-  const payload = await getPublicContents(page, locale);
-  return payload.contents[key] ?? "";
+  try {
+    const payload = await getPublicContents(page, locale);
+    return payload.contents[key] ?? "";
+  } catch {
+    const row = fallbackSiteContents(locale, page).find((item) => item.key === key);
+    return row?.value_th ?? "";
+  }
 }

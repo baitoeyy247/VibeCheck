@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Event, EventCategory, EventStatus } from "@/types/event";
 
 const phases = ["upcoming", "full", "closed", "past"] as const;
@@ -98,21 +99,28 @@ export function toEvent(raw: ApiEvent): Event | null {
   };
 }
 
-export async function fetchBackend(path: string): Promise<Response> {
+export type FetchBackendOptions = {
+  attempts?: number;
+  timeoutMs?: number;
+};
+
+export async function fetchBackend(path: string, options: FetchBackendOptions = {}): Promise<Response> {
   const url = `${backendApiBase()}${path}`;
+  const attempts = options.attempts ?? 1;
+  const timeoutMs = options.timeoutMs ?? 1500;
   let lastError: unknown;
 
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       return await fetch(url, {
         cache: "no-store",
         headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(2500),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
       lastError = error;
-      if (attempt < 2) {
-        await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+      if (attempt < attempts - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 120 * (attempt + 1)));
       }
     }
   }
@@ -126,7 +134,7 @@ async function readBackend(path: string): Promise<{ status: number; body: unknow
   return { status: response.status, body };
 }
 
-export async function fetchEvents(): Promise<Event[]> {
+export const fetchEvents = cache(async function fetchEvents(): Promise<Event[]> {
   const { status, body } = await readBackend("/events");
   if (status !== 200 || !body || typeof body !== "object" || !Array.isArray((body as { events?: unknown }).events)) {
     throw new Error(`Backend events request failed (${status})`);
@@ -135,9 +143,9 @@ export async function fetchEvents(): Promise<Event[]> {
   return (body as { events: ApiEvent[] }).events
     .map((event) => toEvent(event))
     .filter((event): event is Event => event !== null);
-}
+});
 
-export async function fetchEventBySlug(slug: string): Promise<Event | null> {
+export const fetchEventBySlug = cache(async function fetchEventBySlug(slug: string): Promise<Event | null> {
   const { status, body } = await readBackend(`/events/${encodeURIComponent(slug)}`);
   if (status === 404) return null;
   if (status !== 200 || !body || typeof body !== "object") {
@@ -145,4 +153,4 @@ export async function fetchEventBySlug(slug: string): Promise<Event | null> {
   }
 
   return toEvent((body as { event?: ApiEvent }).event ?? {});
-}
+});

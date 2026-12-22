@@ -13,7 +13,7 @@ class AdminUserSeeder extends Seeder
             ['email' => env('ADMIN_EMAIL', 'admin@vibecheck.local')],
             [
                 'name' => env('ADMIN_NAME', 'VibeCheck Admin'),
-                'password' => env('ADMIN_PASSWORD', 'password'),
+                'password' => env('ADMIN_PASSWORD', '123456'),
             ],
         );
     }

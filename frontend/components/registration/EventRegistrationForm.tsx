@@ -83,6 +83,7 @@ export function EventRegistrationForm({
   const validation = useTranslations("validation");
   const errors = useTranslations("registrationErrors");
   const requiredMessage = copyText("required", t("required"));
+  const consentRequiredMessage = copyText("consentRequired", errors("consent_required"));
   const maxLengthMessage = (max: number) =>
     fillRegistrationCopy(copyText("maxLength", validation("maxLength", { max })), { max });
   const serverErrorText = (code: RegistrationErrorCode) => {
@@ -202,7 +203,7 @@ export function EventRegistrationForm({
           invalid: copyText("phoneInvalid", t("phoneInvalid")),
         }),
         company: z.string().trim().max(120, maxLengthMessage(120)),
-        consent: z.boolean().refine((value) => value, requiredMessage),
+        consent: z.boolean().refine((value) => value, consentRequiredMessage),
         seats: z
           .number({ error: copyText("seatsInvalid", t("seatsInvalid")) })
           .int(copyText("seatsInvalid", t("seatsInvalid")))

@@ -163,7 +163,9 @@ export function RegisterModalProvider({
             >
               <div className="flex items-start justify-between gap-4">
                 <h2 id={titleId} className="text-2xl font-bold leading-relaxed tracking-normal text-[#5B1D48]">
-                  {phase === "success" ? t("successTitle") : t("title")}
+                  {phase === "success"
+                    ? copyText("successTitle", t("successTitle"))
+                    : copyText("formTitle", t("title"))}
                 </h2>
                 <button
                   type="button"

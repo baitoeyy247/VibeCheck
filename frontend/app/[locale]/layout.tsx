@@ -99,6 +99,7 @@ async function LiveChrome({
   locale: string;
   children: React.ReactNode;
 }) {
+  const eventsPromise = getEvents().catch(() => []);
   const [headerContents, footerContents, detailContents] = await Promise.all([
     getSiteContents(locale, "header"),
     getSiteContents(locale, "footer"),
@@ -133,19 +134,25 @@ async function LiveChrome({
         />
       </div>
       <Suspense fallback={null}>
-        <OpenEventOptions locale={locale} />
+        <OpenEventOptions locale={locale} eventsPromise={eventsPromise} />
       </Suspense>
     </RegisterModalProvider>
   );
 }
 
-async function OpenEventOptions({ locale }: { locale: string }) {
+async function OpenEventOptions({
+  locale,
+  eventsPromise,
+}: {
+  locale: string;
+  eventsPromise: ReturnType<typeof getEvents>;
+}) {
   if (!hasLocale(routing.locales, locale)) return null;
 
   await connection();
   // eslint-disable-next-line react-hooks/purity -- request time, after connection()
   const now = Date.now();
-  const [events, format] = await Promise.all([getEvents(), getFormatter()]);
+  const [events, format] = await Promise.all([eventsPromise, getFormatter()]);
   const openEvents = events.filter((event) => canRegisterForEvent(event, now)).map((event) => ({
     slug: event.slug,
     title: pickLocalized(event, "title", locale),

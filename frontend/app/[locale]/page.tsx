@@ -87,7 +87,7 @@ async function HomeLiveEvents({ locale }: { locale: Locale }) {
   // eslint-disable-next-line react-hooks/purity -- request time, after connection()
   const now = Date.now();
   const [events, badges, eventsCopy, home, format, contents] = await Promise.all([
-    getEvents(),
+    getEvents().catch(() => []),
     getTranslations("badges"),
     getTranslations("events"),
     getTranslations("homePage"),
