@@ -41,8 +41,9 @@ export function ContentEditor({
   const pageKey = pages.map((page) => page.id).join(",");
 
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
-    Promise.all(pages.map((page) => adminJson<SiteContentPage>(`/admin/contents/${page.id}`)))
+    Promise.all(pages.map((page) => adminJson<SiteContentPage>(`/admin/contents/${page.id}`, { signal: controller.signal })))
       .then((payloads) => {
         if (cancelled) return;
         const next: Record<string, DraftItem[]> = {};
@@ -62,6 +63,7 @@ export function ContentEditor({
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
     // Reload when the edited page set changes, not when the parent recreates the array.
     // eslint-disable-next-line react-hooks/exhaustive-deps

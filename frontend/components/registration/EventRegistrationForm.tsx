@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { backendApiBase } from "@/lib/backendApi";
 import { phoneFieldSchema, phoneInputValue, type RegistrationErrorCode } from "@/lib/registrationSchema";
+import { fillRegistrationCopy, type RegistrationCopy } from "@/lib/registrationCopy";
 
 type SuccessState = {
   name: string;
@@ -57,6 +58,7 @@ export function EventRegistrationForm({
   seatsRemaining,
   heading,
   intro,
+  copy,
   onClose,
   onPhaseChange,
   onDuplicateWarningChange,
@@ -70,14 +72,30 @@ export function EventRegistrationForm({
   seatsRemaining: number;
   heading?: string;
   intro?: string;
+  copy?: Partial<RegistrationCopy>;
   onClose?: () => void;
   onPhaseChange?: (phase: "form" | "success") => void;
   onDuplicateWarningChange?: (visible: boolean) => void;
   locked?: boolean;
 }) {
   const t = useTranslations("registerModal");
+  const copyText = (key: keyof RegistrationCopy, fallback: string) => copy?.[key]?.trim() || fallback;
   const validation = useTranslations("validation");
   const errors = useTranslations("registrationErrors");
+  const requiredMessage = copyText("required", t("required"));
+  const maxLengthMessage = (max: number) =>
+    fillRegistrationCopy(copyText("maxLength", validation("maxLength", { max })), { max });
+  const serverErrorText = (code: RegistrationErrorCode) => {
+    const cmsKey: Partial<Record<RegistrationErrorCode, keyof RegistrationCopy>> = {
+      quota_full: "quotaFull",
+      registration_closed: "registrationClosed",
+      event_past: "eventPast",
+      consent_required: "consentRequired",
+      invalid: "invalid",
+    };
+    const key = cmsKey[code];
+    return key ? copyText(key, errors(code)) : errors(code);
+  };
   const locale = useLocale();
   const router = useRouter();
   const [firstName, setFirstName] = useState("");
@@ -165,26 +183,31 @@ export function EventRegistrationForm({
 
     try {
       if (seatLocked) {
-        setServerError(errors("quota_full"));
+        setServerError(serverErrorText("quota_full"));
         return;
       }
 
       const schema = z.object({
-        first_name: z.string().trim().min(1, t("required")).max(80, validation("maxLength", { max: 80 })),
-        last_name: z.string().trim().min(1, t("required")).max(80, validation("maxLength", { max: 80 })),
-        email: z.string().trim().min(1, t("required")).email(t("emailInvalid")).max(120, t("emailInvalid")),
+        first_name: z.string().trim().min(1, requiredMessage).max(80, maxLengthMessage(80)),
+        last_name: z.string().trim().min(1, requiredMessage).max(80, maxLengthMessage(80)),
+        email: z
+          .string()
+          .trim()
+          .min(1, requiredMessage)
+          .email(copyText("emailInvalid", t("emailInvalid")))
+          .max(120, copyText("emailInvalid", t("emailInvalid"))),
         phone: phoneFieldSchema({
-          required: t("required"),
-          incomplete: t("phoneIncomplete"),
-          invalid: t("phoneInvalid"),
+          required: requiredMessage,
+          incomplete: copyText("phoneIncomplete", t("phoneIncomplete")),
+          invalid: copyText("phoneInvalid", t("phoneInvalid")),
         }),
-        company: z.string().trim().max(120, validation("maxLength", { max: 120 })),
-        consent: z.boolean().refine((value) => value, t("required")),
+        company: z.string().trim().max(120, maxLengthMessage(120)),
+        consent: z.boolean().refine((value) => value, requiredMessage),
         seats: z
-          .number({ error: t("seatsInvalid") })
-          .int(t("seatsInvalid"))
-          .min(1, t("seatsInvalid"))
-          .max(remaining, t("seatsInvalid")),
+          .number({ error: copyText("seatsInvalid", t("seatsInvalid")) })
+          .int(copyText("seatsInvalid", t("seatsInvalid")))
+          .min(1, copyText("seatsInvalid", t("seatsInvalid")))
+          .max(remaining, copyText("seatsInvalid", t("seatsInvalid"))),
       });
       const parsed = schema.safeParse({
         first_name: firstName,
@@ -207,7 +230,7 @@ export function EventRegistrationForm({
 
       const fullName = `${parsed.data.first_name} ${parsed.data.last_name}`;
       if (fullName.length > 120) {
-        setFieldErrors({ last_name: validation("maxLength", { max: 120 }) });
+        setFieldErrors({ last_name: maxLengthMessage(120) });
         return;
       }
 
@@ -244,7 +267,7 @@ export function EventRegistrationForm({
           "consent_required",
           "invalid",
         ];
-        setServerError(errors(known.includes(code as RegistrationErrorCode) ? (code as RegistrationErrorCode) : "invalid"));
+        setServerError(serverErrorText(known.includes(code as RegistrationErrorCode) ? (code as RegistrationErrorCode) : "invalid"));
         if (code === "quota_full" || code === "registration_closed") {
           await refreshAvailability();
           router.refresh();
@@ -271,25 +294,31 @@ export function EventRegistrationForm({
       <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#16A34A] text-white">
         <Check className="size-7" strokeWidth={2.5} aria-hidden />
       </span>
-      <p className="mt-5 text-sm font-semibold leading-relaxed tracking-normal text-[#4B4652]">{t("codeLabel")}</p>
+      <p className="mt-5 text-sm font-semibold leading-relaxed tracking-normal text-[#4B4652]">{copyText("codeLabel", t("codeLabel"))}</p>
       <p className="mt-1 text-[clamp(1.75rem,5vw,2.75rem)] font-extrabold leading-relaxed tracking-normal text-[#5B1D48]">
         {success.code}
       </p>
       <p className="mx-auto mt-3 max-w-md text-base leading-relaxed tracking-normal text-[#1E1B24]">
-        {success.duplicateEmail ? t("additionalCodeHint") : t("codeHint")}
+        {success.duplicateEmail
+          ? copyText("additionalCodeHint", t("additionalCodeHint"))
+          : copyText("successBody", t("codeHint"))}
       </p>
       <dl className="mt-5 space-y-3 text-left text-sm leading-relaxed tracking-normal text-[#1E1B24]">
         <div>
-          <dt className="font-semibold text-[#5B1D48]">{t("nameSummary")}</dt>
+          <dt className="font-semibold text-[#5B1D48]">{copyText("nameSummary", t("nameSummary"))}</dt>
           <dd>{success.name}</dd>
         </div>
         <div>
-          <dt className="font-semibold text-[#5B1D48]">{t("eventSummary")}</dt>
+          <dt className="font-semibold text-[#5B1D48]">{copyText("eventSummary", t("eventSummary"))}</dt>
           <dd>{success.title}</dd>
         </div>
         <div>
-          <dt className="font-semibold text-[#5B1D48]">{t("seatsSummary")}</dt>
-          <dd>{t("seatOption", { count: success.seats })}</dd>
+          <dt className="font-semibold text-[#5B1D48]">{copyText("seatsSummary", t("seatsSummary"))}</dt>
+          <dd>
+            {copy?.seatOption?.trim()
+              ? fillRegistrationCopy(copy.seatOption, { count: success.seats })
+              : t("seatOption", { count: success.seats })}
+          </dd>
         </div>
       </dl>
       {onClose ? (
@@ -298,7 +327,7 @@ export function EventRegistrationForm({
           className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#9D3F5B] px-6 text-sm font-semibold leading-relaxed tracking-normal text-white transition-colors duration-300 hover:bg-[#81344B]"
           onClick={onClose}
         >
-          {t("closeWindow")}
+          {copyText("closeWindow", t("closeWindow"))}
         </button>
       ) : null}
     </div>
@@ -310,12 +339,13 @@ export function EventRegistrationForm({
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-first-name`}>
-          {t("firstName")} <span aria-hidden>*</span>
+          {copyText("firstName", t("firstName"))} <span aria-hidden>*</span>
         </label>
         <input
           id={`${idPrefix}-first-name`}
           className={fieldClass}
           autoComplete="given-name"
+          placeholder={copyText("firstNamePlaceholder", t("firstNamePlaceholder"))}
           value={firstName}
           onChange={(change) => setFirstName(change.target.value)}
         />
@@ -323,12 +353,13 @@ export function EventRegistrationForm({
       </div>
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-last-name`}>
-          {t("lastName")} <span aria-hidden>*</span>
+          {copyText("lastName", t("lastName"))} <span aria-hidden>*</span>
         </label>
         <input
           id={`${idPrefix}-last-name`}
           className={fieldClass}
           autoComplete="family-name"
+          placeholder={copyText("lastNamePlaceholder", t("lastNamePlaceholder"))}
           value={lastName}
           onChange={(change) => setLastName(change.target.value)}
         />
@@ -338,13 +369,14 @@ export function EventRegistrationForm({
       <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-email`}>
-          {t("email")} <span aria-hidden>*</span>
+          {copyText("email", t("email"))} <span aria-hidden>*</span>
         </label>
         <input
           id={`${idPrefix}-email`}
           type="email"
           className={fieldClass}
           autoComplete="email"
+          placeholder={copyText("emailPlaceholder", t("emailPlaceholder"))}
           value={email}
           onChange={(change) => {
             lookupSeq.current += 1;
@@ -359,7 +391,7 @@ export function EventRegistrationForm({
       </div>
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-phone`}>
-          {t("phone")} <span aria-hidden>*</span>
+          {copyText("phone", t("phone"))} <span aria-hidden>*</span>
         </label>
         <input
           id={`${idPrefix}-phone`}
@@ -368,6 +400,7 @@ export function EventRegistrationForm({
           autoComplete="tel"
           maxLength={10}
           className={fieldClass}
+          placeholder={copyText("phonePlaceholder", t("phonePlaceholder"))}
           value={phone}
           aria-invalid={fieldErrors.phone ? true : undefined}
           onPaste={(paste) => {
@@ -385,12 +418,13 @@ export function EventRegistrationForm({
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-company`}>
-          {t("company")}
+          {copyText("company", t("company"))}
         </label>
         <input
           id={`${idPrefix}-company`}
           className={fieldClass}
           autoComplete="organization"
+          placeholder={copyText("companyPlaceholder", t("companyPlaceholder"))}
           value={company}
           onChange={(change) => setCompany(change.target.value)}
         />
@@ -398,13 +432,13 @@ export function EventRegistrationForm({
       </div>
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-seats`}>
-          {t("seats")} <span aria-hidden>*</span>
+          {copyText("seats", t("seats"))} <span aria-hidden>*</span>
         </label>
         <div className="mt-1 flex h-11 items-center overflow-hidden rounded-xl border border-black/10 bg-white focus-within:border-[#AA4465] focus-within:ring-2 focus-within:ring-[#AA4465]/25">
           <button
             type="button"
             className="h-full w-11 shrink-0 text-lg leading-none text-[#5B1D48] disabled:opacity-40"
-            aria-label={t("seatsDecrease")}
+            aria-label={copyText("seatsDecrease", t("seatsDecrease"))}
             disabled={submitting || seatLocked || !Number.isInteger(seats) || seats <= 1}
             onClick={() => setSeats((current) => Math.max(1, current - 1))}
           >
@@ -433,7 +467,7 @@ export function EventRegistrationForm({
           <button
             type="button"
             className="h-full w-11 shrink-0 text-lg leading-none text-[#5B1D48] disabled:opacity-40"
-            aria-label={t("seatsIncrease")}
+            aria-label={copyText("seatsIncrease", t("seatsIncrease"))}
             disabled={submitting || seatLocked || remaining < 1 || (Number.isInteger(seats) && seats >= remaining)}
             onClick={() =>
               setSeats((current) => {
@@ -459,7 +493,7 @@ export function EventRegistrationForm({
           onChange={(change) => setConsent(change.target.checked)}
         />
         <span>
-          {t("consent")}
+          {copyText("consent", t("consent"))}
           {fieldErrors.consent ? (
             <span className="mt-1 block font-semibold leading-relaxed tracking-normal text-[#AA4465]">
               {fieldErrors.consent}
@@ -477,7 +511,7 @@ export function EventRegistrationForm({
         disabled={submitting || seatLocked}
         className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#9D3F5B] px-6 text-sm font-semibold leading-relaxed tracking-normal text-white transition-colors duration-300 hover:bg-[#81344B] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {submitting ? t("submitting") : t("submit")}
+        {submitting ? copyText("submitting", t("submitting")) : copyText("submit", t("submit"))}
       </button>
     </form>
   );
@@ -489,14 +523,14 @@ export function EventRegistrationForm({
   return (
     <section id={id} className="mx-auto w-full scroll-mt-28 rounded-2xl bg-white p-6 shadow-sm md:w-[70%] md:p-8">
       <h2 className="text-center text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-relaxed tracking-normal text-[#5B1D48]">
-        {success ? t("successTitle") : heading}
+        {success ? copyText("successTitle", t("successTitle")) : heading?.trim() || copyText("formTitle", t("title"))}
       </h2>
       {!success && duplicateWarning ? (
-        <DuplicateEmailWarning message={t("duplicateWarning")} className="text-center" />
+        <DuplicateEmailWarning message={copyText("duplicateWarning", t("duplicateWarning"))} className="text-center" />
       ) : null}
-      {!success && intro ? (
+      {!success && (intro?.trim() || copy?.formIntro?.trim()) ? (
         <p className="mx-auto mt-3 max-w-2xl text-center text-base leading-relaxed tracking-normal text-[#1E1B24]">
-          <FormIntro text={intro} />
+          <FormIntro text={intro?.trim() || copyText("formIntro", "")} />
         </p>
       ) : null}
       <div className="mt-4">{successView ?? form}</div>

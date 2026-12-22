@@ -16,14 +16,18 @@ export function PageEditorScreen() {
   useEffect(() => {
     if (page?.id !== "event_detail") return;
 
-    adminJson<AdminEventList>("/admin/events?per_page=100")
+    const controller = new AbortController();
+    adminJson<AdminEventList>("/admin/events?per_page=100", { signal: controller.signal })
       .then((payload) => {
         const featured = payload.data.find((event) => event.is_featured && event.status === "published");
         const published = payload.data.find((event) => event.status === "published");
         const slug = featured?.slug ?? published?.slug;
         setDetailHref(slug ? `/th/events/${slug}` : "/th/events");
       })
-      .catch(() => setDetailHref("/th/events"));
+      .catch(() => {
+        if (!controller.signal.aborted) setDetailHref("/th/events");
+      });
+    return () => controller.abort();
   }, [page?.id]);
 
   if (!page) {

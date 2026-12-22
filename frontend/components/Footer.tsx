@@ -9,6 +9,9 @@ const copyClass = "text-base leading-relaxed font-medium tracking-normal";
 
 export async function Footer({
   brand,
+  logoSrc,
+  homeLabel,
+  eventsLabel,
   description,
   address,
   email,
@@ -17,6 +20,9 @@ export async function Footer({
   copyright,
 }: {
   brand: string;
+  logoSrc?: string;
+  homeLabel?: string;
+  eventsLabel?: string;
   description: string;
   address: string;
   email: string;
@@ -26,6 +32,8 @@ export async function Footer({
 }) {
   const t = await getTranslations("footerNav");
   const nav = await getTranslations("nav");
+  const homeText = homeLabel?.trim() || nav("home");
+  const eventsText = eventsLabel?.trim() || nav("event");
 
   return (
     <footer id="contact" className="bg-plum text-white">
@@ -33,7 +41,7 @@ export async function Footer({
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-8">
           <div className="max-w-sm self-start lg:w-[32%] lg:shrink-0">
             <div className="-mt-4 -mb-3 lg:-mt-5">
-              <Logo name={brand} large />
+              <Logo name={brand} src={logoSrc} large />
             </div>
             {description ? (
               <p className={`mt-4 max-w-xs text-white/80 whitespace-pre-line sm:mt-5 ${copyClass}`}>{description}</p>
@@ -93,7 +101,7 @@ export async function Footer({
                     href="/"
                     className="inline-flex min-h-11 items-center tracking-normal text-white/80 hover:text-peach sm:min-h-0"
                   >
-                    {nav("home")}
+                    {homeText}
                   </Link>
                 </li>
                 <li>
@@ -101,7 +109,7 @@ export async function Footer({
                     href="/events"
                     className="inline-flex min-h-11 items-center tracking-normal text-white/80 hover:text-peach sm:min-h-0"
                   >
-                    {nav("event")}
+                    {eventsText}
                   </Link>
                 </li>
                 <li>

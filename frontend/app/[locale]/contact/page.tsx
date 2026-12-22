@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { hasLocale } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import Image from "next/image";
@@ -36,10 +37,22 @@ export default async function ContactPage() {
     notFound();
   }
 
+  return (
+    <Suspense fallback={<ContactFallback />}>
+      <ContactContent locale={locale} />
+    </Suspense>
+  );
+}
+
+function ContactFallback() {
+  return <main className="flex-1 bg-[#FDF6EE]" aria-busy="true" />;
+}
+
+async function ContactContent({ locale }: { locale: Locale }) {
   const [t, contents, footerContents] = await Promise.all([
     getTranslations("contactPage"),
-    getSiteContents("contact"),
-    getSiteContents("footer"),
+    getSiteContents(locale as Locale, "contact"),
+    getSiteContents(locale as Locale, "footer"),
   ]);
   const value = (key: string) => siteContentValue(contents, "contact", key, locale as Locale);
   const footerValue = (key: string) =>
@@ -56,7 +69,7 @@ export default async function ContactPage() {
   const hours = value("hours");
   const mapSrc = contactMapSrc(value("map_embed_url"), address, locale as Locale);
   const links = socials.flatMap((item) => {
-    const href = footerValue(item.key);
+    const href = value(item.key) || footerValue(item.key);
     return href ? [{ ...item, href }] : [];
   });
 

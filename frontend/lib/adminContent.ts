@@ -32,7 +32,28 @@ const SECTION_RULES: Record<ContentPageId, { title: string; match: (key: string)
     { title: "CTA", match: (key) => key.startsWith("cta_") },
   ],
   events: [{ title: "Banner", match: () => true }],
-  event_detail: [{ title: "ฟอร์มลงทะเบียน", match: () => true }],
+  event_detail: [
+    { title: "หัวข้อและคำนำ", match: (key) => key === "form_title" || key === "form_intro" },
+    {
+      title: "ป้ายชื่อช่องกรอก",
+      match: (key) => key.endsWith("_label") && !key.startsWith("submit") && !key.startsWith("submitting") && key !== "code_label" && !key.endsWith("_summary_label") && key !== "seat_option_label" && key !== "close_window_label",
+    },
+    { title: "Placeholder", match: (key) => key.endsWith("_placeholder") },
+    { title: "ปุ่มกด", match: (key) => key === "submit_label" || key === "submitting_label" || key === "close_window_label" },
+    {
+      title: "ข้อความแจ้งเตือน",
+      match: (key) => key.endsWith("_message") || key === "duplicate_warning",
+    },
+    {
+      title: "ข้อความยืนยันสำเร็จ",
+      match: (key) =>
+        key.startsWith("success_") ||
+        key === "code_label" ||
+        key === "additional_code_hint" ||
+        key.endsWith("_summary_label") ||
+        key === "seat_option_label",
+    },
+  ],
   contact: [
     { title: "Banner", match: (key) => key.startsWith("banner_") },
     { title: "ข้อมูลติดต่อ", match: (key) => ["address", "phone", "email", "hours"].includes(key) },

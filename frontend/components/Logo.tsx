@@ -6,15 +6,18 @@ import { useLocale } from "next-intl";
 
 export function Logo({
   name,
+  src,
   priority = false,
   large = false,
 }: {
   name: string;
+  src?: string;
   priority?: boolean;
   large?: boolean;
 }) {
   const locale = useLocale();
   const label = name.trim() || "VibeCheck";
+  const imageSrc = src?.trim() || "/images/vibecheck-logo.png";
 
   return (
     <Link
@@ -22,7 +25,7 @@ export function Logo({
       className="relative z-10 inline-flex min-h-11 shrink-0 items-center"
     >
       <Image
-        src="/images/vibecheck-logo.png"
+        src={imageSrc}
         alt={label}
         width={296}
         height={112}

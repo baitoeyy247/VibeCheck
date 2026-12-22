@@ -1,5 +1,5 @@
 import { fetchEventBySlug, fetchEvents } from "@/lib/backendApi";
-import { mockSiteContents } from "@/data/mockSiteContents";
+import { getSiteContentRows } from "@/lib/siteContent";
 import type { Event } from "@/types/event";
 import type { SiteContent } from "@/types/siteContent";
 
@@ -21,18 +21,15 @@ export async function getEventBySlug(slug: string): Promise<Event | null> {
   return fetchEventBySlug(slug);
 }
 
-export async function getSiteContents(page?: string): Promise<SiteContent[]> {
-  const items = page
-    ? mockSiteContents.filter((item) => item.page === page)
-    : mockSiteContents;
-
-  return [...items].sort((a, b) => a.sort_order - b.sort_order);
+export async function getSiteContents(locale: string, page?: string): Promise<SiteContent[]> {
+  return getSiteContentRows(locale, page);
 }
 
 export async function getSiteContent(
+  locale: string,
   page: string,
   key: string,
 ): Promise<SiteContent | null> {
-  const items = await getSiteContents(page);
+  const items = await getSiteContents(locale, page);
   return items.find((item) => item.key === key) ?? null;
 }

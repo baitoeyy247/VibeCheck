@@ -12,12 +12,12 @@ import { Shell } from "@/components/Shell";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { connection } from "next/server";
-import { fetchFreshJson } from "@/lib/fetchFresh";
 import { formatEventWhen, formatRegistrationClose } from "@/lib/formatEventWhen";
 import { eventDetailPayload, type PublicEvent } from "@/lib/eventDetail";
 import type { DetailPhase } from "@/lib/eventPhase";
 import { pickLocalized } from "@/lib/localized";
-import { getEventBySlug, getEvents } from "@/services/api";
+import { registrationCopyFromContents } from "@/lib/registrationCopy";
+import { getEventBySlug, getEvents, getSiteContents } from "@/services/api";
 
 export const instant = false;
 
@@ -61,14 +61,6 @@ const phaseNote = {
   closed: "statusClosedNote",
   past: "statusPastNote",
 } as const;
-
-type ContentResponse = {
-  items: { key: string; value: string }[];
-};
-
-function contentValue(items: ContentResponse["items"], key: string) {
-  return items.find((item) => item.key === key)?.value.trim() ?? "";
-}
 
 export async function generateMetadata({
   params,
@@ -118,9 +110,9 @@ async function EventDetailContent({
   await connection();
   // eslint-disable-next-line react-hooks/purity -- request time, after connection()
   const now = Date.now();
-  const [events, contentResult, badges, eventsCopy, home, detail, format] = await Promise.all([
+  const [events, contents, badges, eventsCopy, home, detail, format] = await Promise.all([
     getEvents(),
-    fetchFreshJson<ContentResponse>(`/api/contents?page=event_detail&locale=${locale}`),
+    getSiteContents(locale as Locale, "event_detail"),
     getTranslations("badges"),
     getTranslations("events"),
     getTranslations("homePage"),
@@ -135,8 +127,7 @@ async function EventDetailContent({
 
   const event = detailPayload.event;
   const related = detailPayload.related;
-  const contents = contentResult.ok ? contentResult.data.items : [];
-  const label = (key: string) => contentValue(contents, key);
+  const formCopy = registrationCopyFromContents(contents, locale as Locale);
 
   const when = formatEventWhen(
     (date, options) => format.dateTime(date, options),
@@ -316,8 +307,9 @@ async function EventDetailContent({
                 slug={event.slug}
                 eventTitle={event.title}
                 seatsRemaining={event.seats_remaining}
-                heading={label("form_title")}
-                intro={label("form_intro")}
+                heading={formCopy.formTitle}
+                intro={formCopy.formIntro}
+                copy={formCopy}
               />
             </>
           ) : (

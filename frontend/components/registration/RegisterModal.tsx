@@ -15,6 +15,7 @@ import {
 import { useLenis } from "lenis/react";
 import type { RegisterEventOption } from "@/lib/registerEvent";
 import { DuplicateEmailWarning, EventRegistrationForm } from "@/components/registration/EventRegistrationForm";
+import type { RegistrationCopy } from "@/lib/registrationCopy";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -70,8 +71,15 @@ const fieldClass =
 
 const labelClass = "block text-sm font-semibold leading-relaxed tracking-normal text-[#5B1D48]";
 
-export function RegisterModalProvider({ children }: { children: ReactNode }) {
+export function RegisterModalProvider({
+  children,
+  copy,
+}: {
+  children: ReactNode;
+  copy?: Partial<RegistrationCopy>;
+}) {
   const t = useTranslations("registerModal");
+  const copyText = (key: keyof RegistrationCopy, fallback: string) => copy?.[key]?.trim() || fallback;
   const [events, setEvents] = useState<RegisterEventOption[]>([]);
   const reduce = useReducedMotion() === true;
   const lenis = useLenis();
@@ -167,7 +175,7 @@ export function RegisterModalProvider({ children }: { children: ReactNode }) {
                 </button>
               </div>
               {phase !== "success" && duplicateWarning ? (
-                <DuplicateEmailWarning message={t("duplicateWarning")} />
+                <DuplicateEmailWarning message={copyText("duplicateWarning", t("duplicateWarning"))} />
               ) : null}
 
               <div className="mt-4 space-y-3">
@@ -216,6 +224,7 @@ export function RegisterModalProvider({ children }: { children: ReactNode }) {
                     slug={event.slug}
                     eventTitle={event.title}
                     seatsRemaining={event.seatsRemaining}
+                    copy={copy}
                     onClose={close}
                     onPhaseChange={setPhase}
                     onDuplicateWarningChange={setDuplicateWarning}

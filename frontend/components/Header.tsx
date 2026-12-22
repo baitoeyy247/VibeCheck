@@ -17,7 +17,19 @@ const registerClass =
 const contactActiveClass =
   "inline-flex items-center justify-center rounded-full bg-[#F6C89F] px-6 py-2.5 text-sm font-semibold tracking-normal whitespace-nowrap text-[#3B102E] transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
-export function Header({ brand }: { brand: string }) {
+export function Header({
+  brand,
+  logoSrc,
+  navHome,
+  navEvents,
+  ctaLabel,
+}: {
+  brand: string;
+  logoSrc?: string;
+  navHome?: string;
+  navEvents?: string;
+  ctaLabel?: string;
+}) {
   const t = useTranslations("nav");
   const localeSwitcher = useTranslations("localeSwitcher");
   const locale = useLocale();
@@ -26,6 +38,9 @@ export function Header({ brand }: { brand: string }) {
   const lenis = useLenis();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const homeLabel = navHome?.trim() || t("home");
+  const eventsLabel = navEvents?.trim() || t("event");
+  const contactLabel = ctaLabel?.trim() || t("register");
 
   const homeActive = pathname === "/";
   const eventActive = pathname === "/events" || pathname.startsWith("/events/");
@@ -68,15 +83,15 @@ export function Header({ brand }: { brand: string }) {
     <header className="sticky inset-x-0 top-0 z-50 w-full rounded-none bg-plum text-white">
       <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:justify-normal lg:px-8 min-[1440px]:px-12">
         <div className="relative z-10 flex min-w-0 items-center justify-self-start">
-          <Logo name={brand} priority />
+          <Logo name={brand} src={logoSrc} priority />
         </div>
 
         <nav aria-label={t("primary")} className="hidden items-center justify-center gap-1 justify-self-center lg:flex">
           <NavLink href="/" active={homeActive}>
-            {t("home")}
+            {homeLabel}
           </NavLink>
           <NavLink href="/events" active={eventActive}>
-            {t("event")}
+            {eventsLabel}
           </NavLink>
         </nav>
 
@@ -87,7 +102,7 @@ export function Header({ brand }: { brand: string }) {
             aria-current={contactActive ? "page" : undefined}
             className={contactActive ? contactActiveClass : registerClass}
           >
-            {t("register")}
+            {contactLabel}
           </Link>
         </div>
 
@@ -157,10 +172,10 @@ export function Header({ brand }: { brand: string }) {
               }}
             >
               <DrawerLink href="/" active={homeActive} onNavigate={close}>
-                {t("home")}
+                {homeLabel}
               </DrawerLink>
               <DrawerLink href="/events" active={eventActive} onNavigate={close}>
-                {t("event")}
+                {eventsLabel}
               </DrawerLink>
             </motion.nav>
             <div className="mt-6 px-4">
@@ -173,7 +188,7 @@ export function Header({ brand }: { brand: string }) {
                 aria-current={contactActive ? "page" : undefined}
                 className={`${contactActive ? contactActiveClass : registerClass} w-full`}
               >
-                {t("register")}
+                {contactLabel}
               </Link>
             </div>
           </motion.div>

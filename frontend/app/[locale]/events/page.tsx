@@ -11,14 +11,52 @@ import { routing, type Locale } from "@/i18n/routing";
 import { detailPhase, type DetailPhase } from "@/lib/eventPhase";
 import { seatsRemaining } from "@/lib/events";
 import { formatEventWhen, formatRegistrationClose } from "@/lib/formatEventWhen";
-import { pickLocalized } from "@/lib/localized";
-import { getEvents } from "@/services/api";
+import { pickLocalized, siteContentValue } from "@/lib/localized";
+import { getEvents, getSiteContents } from "@/services/api";
+import type { SiteContent } from "@/types/siteContent";
 
-const eventsBannerImage = "/images/bsnner-event.jpg";
+const eventsBannerFallback = "/images/bsnner-event.jpg";
+
+async function eventsPageContents(locale: string): Promise<SiteContent[]> {
+  try {
+    return await getSiteContents(locale, "events");
+  } catch {
+    return [];
+  }
+}
+
+async function eventsBannerCopy(locale: Locale) {
+  const [pageCopy, contents] = await Promise.all([
+    getTranslations("eventsPage"),
+    eventsPageContents(locale),
+  ]);
+  const cmsTitle = siteContentValue(contents, "events", "banner_title", locale).trim();
+  const cmsSubtitle = siteContentValue(contents, "events", "banner_subtitle", locale).trim();
+  const image =
+    siteContentValue(contents, "events", "banner_image", locale).trim() || eventsBannerFallback;
+
+  let title = cmsTitle || pageCopy("title").trim();
+  let subtitle = cmsSubtitle || pageCopy("subtitle").trim();
+  if ((!title || !subtitle) && locale !== "th") {
+    const thaiCopy = await getTranslations({ locale: "th", namespace: "eventsPage" });
+    if (!title) title = thaiCopy("title");
+    if (!subtitle) subtitle = thaiCopy("subtitle");
+  }
+
+  return { title, subtitle, image };
+}
 
 export async function generateMetadata() {
-  const t = await getTranslations("eventsPage");
-  return { title: t("title") };
+  const locale = await getLocale();
+  if (!hasLocale(routing.locales, locale)) {
+    return {};
+  }
+
+  const { title, subtitle } = await eventsBannerCopy(locale);
+  return {
+    title,
+    description: subtitle.replace(/\s+/g, " ").trim(),
+  };
 }
 
 function seatLine(
@@ -38,39 +76,66 @@ export default async function EventsPage() {
     notFound();
   }
 
-  const pageCopy = await getTranslations("eventsPage");
-  let title = pageCopy("title").trim();
-  if (!title && locale !== "th") {
-    const thaiCopy = await getTranslations({ locale: "th", namespace: "eventsPage" });
-    title = thaiCopy("title");
-  }
-
   return (
     <main className="flex-1 bg-gradient-to-b from-[#FFF3F2] to-[#FBE4E1]">
-      <Reveal>
-        <section className="relative flex min-h-48 items-center justify-center overflow-hidden bg-[#1E1B24] md:min-h-56 lg:min-h-64">
-          <Image
-            src={eventsBannerImage}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="h-full w-full object-cover"
-          />
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-gradient-to-b from-[#5B1D48]/70 via-[#1E1B24]/55 to-[#1E1B24]/75"
-          />
-          <h1 className="relative z-10 mx-auto flex max-w-4xl items-center justify-center px-4 text-center text-[clamp(2.25rem,5vw,3.75rem)] leading-relaxed font-extrabold tracking-normal text-white drop-shadow-sm">
-            {title}
-          </h1>
-        </section>
-      </Reveal>
+      <Suspense fallback={<EventsBannerFallback />}>
+        <EventsBanner locale={locale} />
+      </Suspense>
 
       <Suspense fallback={<EventsListingFallback />}>
         <EventsListing locale={locale} />
       </Suspense>
     </main>
+  );
+}
+
+async function EventsBanner({ locale }: { locale: Locale }) {
+  const { title, subtitle, image } = await eventsBannerCopy(locale);
+  const subtitleLines = subtitle
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  return (
+    <Reveal>
+      <section className="relative flex min-h-48 items-center justify-center overflow-hidden bg-[#1E1B24] md:min-h-56 lg:min-h-64">
+        <Image
+          src={image}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="h-full w-full object-cover"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-gradient-to-b from-[#5B1D48]/70 via-[#1E1B24]/55 to-[#1E1B24]/75"
+        />
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center justify-center px-4 py-10 text-center md:py-12">
+          <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] leading-relaxed font-extrabold tracking-normal text-white drop-shadow-sm">
+            {title}
+          </h1>
+          {subtitleLines.length > 0 ? (
+            <p className="mt-3 text-sm font-medium leading-relaxed tracking-normal text-white/90 sm:text-base md:text-lg">
+              {subtitleLines.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </p>
+          ) : null}
+        </div>
+      </section>
+    </Reveal>
+  );
+}
+
+function EventsBannerFallback() {
+  return (
+    <section
+      aria-busy="true"
+      className="relative flex min-h-48 items-center justify-center overflow-hidden bg-[#1E1B24] md:min-h-56 lg:min-h-64"
+    />
   );
 }
 

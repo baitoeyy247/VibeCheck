@@ -26,26 +26,60 @@ function messageFrom(body: JsonBody, fallback: string) {
   return fallback;
 }
 
+const ADMIN_TIMEOUT_MS = 5000;
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isAbortError(error: unknown) {
+  return error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError");
+}
+
+function requestSignal(init: RequestInit) {
+  const timeout = AbortSignal.timeout(ADMIN_TIMEOUT_MS);
+  if (!init.signal) return timeout;
+  return AbortSignal.any([init.signal, timeout]);
+}
+
 export async function adminFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   const token = getAdminToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(`${backendApiBase()}${path}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  const method = (init.method ?? "GET").toUpperCase();
+  const attempts = method === "GET" || method === "HEAD" ? 2 : 1;
+  let lastError: unknown;
 
-  if (response.status === 401) {
-    clearAdminSession();
-    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/admin/login")) {
-      window.dispatchEvent(new Event("vc-admin-unauthorized"));
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const response = await fetch(`${backendApiBase()}${path}`, {
+        ...init,
+        headers,
+        cache: "no-store",
+        signal: requestSignal(init),
+      });
+
+      if (response.status === 401) {
+        clearAdminSession();
+        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/admin/login")) {
+          window.dispatchEvent(new Event("vc-admin-unauthorized"));
+        }
+      }
+
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (init.signal?.aborted) throw error;
+      if (attempt < attempts - 1) await wait(200 * (attempt + 1));
     }
   }
 
-  return response;
+  if (isAbortError(lastError) || lastError instanceof TypeError) {
+    throw new AdminApiError("เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่", 0);
+  }
+  throw lastError;
 }
 
 export async function adminJson<T>(path: string, init: RequestInit = {}): Promise<T> {

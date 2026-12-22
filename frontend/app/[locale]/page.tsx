@@ -27,39 +27,47 @@ export default async function HomePage() {
     notFound();
   }
 
-  const [contents, home] = await Promise.all([
-    getSiteContents(),
-    getTranslations("homePage"),
-  ]);
-  const text = (page: string, key: string) => siteContentValue(contents, page, key, locale);
-  const highlights = ([1, 2, 3] as const)
-    .map((index) => ({
-      label: text("about", `point_${index}_label`),
-      text: text("about", `point_${index}`),
-    }))
-    .filter((item) => item.label.length > 0 || item.text.length > 0);
-
   return (
     <main>
       <Suspense fallback={<HomeLiveFallback />}>
         <HomeLiveEvents locale={locale} />
       </Suspense>
+      <Suspense fallback={<HomeCmsFallback />}>
+        <HomeCmsSections locale={locale} />
+      </Suspense>
+    </main>
+  );
+}
 
+async function HomeCmsSections({ locale }: { locale: Locale }) {
+  const contents = await getSiteContents(locale, "home");
+  const text = (key: string) => siteContentValue(contents, "home", key, locale);
+  const highlights = ([1, 2, 3] as const)
+    .map((index) => ({
+      label: text(`about_point_${index}_label`),
+      text: text(`about_point_${index}`),
+    }))
+    .filter((item) => item.label.length > 0 || item.text.length > 0);
+  const aboutLead = text("about_lead");
+  const aboutDetail = text("about_detail");
+
+  return (
+    <>
       <AboutSection
-        title={home("aboutTitle")}
-        body={`${home("aboutLead")}\n\n${home("aboutDetail")}`}
-        image={text("about", "image")}
+        title={text("about_title")}
+        body={`${aboutLead}\n\n${aboutDetail}`}
+        image={text("about_image")}
         highlights={highlights}
       />
 
       <CtaBanner
-        title={text("home", "cta_title")}
-        body={text("home", "cta_body")}
-        explore={text("home", "cta_button") || home("explore")}
-        contact={text("home", "cta_contact") || home("contact")}
-        image={text("home", "cta_image") || text("about", "image")}
+        title={text("cta_title")}
+        body={text("cta_body")}
+        explore={text("cta_button")}
+        contact={text("cta_contact")}
+        image={text("cta_image")}
       />
-    </main>
+    </>
   );
 }
 
@@ -78,13 +86,15 @@ async function HomeLiveEvents({ locale }: { locale: Locale }) {
   await connection();
   // eslint-disable-next-line react-hooks/purity -- request time, after connection()
   const now = Date.now();
-  const [events, badges, eventsCopy, home, format] = await Promise.all([
+  const [events, badges, eventsCopy, home, format, contents] = await Promise.all([
     getEvents(),
     getTranslations("badges"),
     getTranslations("events"),
     getTranslations("homePage"),
     getFormatter(),
+    getSiteContents(locale, "home"),
   ]);
+  const heading = siteContentValue(contents, "home", "list_heading", locale);
 
   const featured = events.find((event) => event.is_featured) ?? null;
   const upcoming = nextUpcomingEvents(events, 3, now);
@@ -131,7 +141,7 @@ async function HomeLiveEvents({ locale }: { locale: Locale }) {
         <Shell className="w-full">
           <Reveal>
             <h2 className="mx-auto mb-10 text-center text-[clamp(2rem,4vw,3rem)] leading-tight font-extrabold tracking-normal text-[#1E1B24] sm:mb-12">
-              {home("upcoming")}
+              {heading}
             </h2>
           </Reveal>
           <Stagger className="grid grid-cols-1 gap-12 md:grid-cols-2 md:gap-x-8 md:gap-y-12 lg:grid-cols-3 lg:gap-x-10 min-[1440px]:gap-x-14">
@@ -198,6 +208,21 @@ function HomeLiveFallback() {
       <section
         aria-busy="true"
         className="min-h-[calc(100svh-3.5rem)] w-full bg-gradient-to-b from-[#FFF3F2] to-[#FBE4E1] md:min-h-[calc(100svh-4rem)]"
+      />
+    </>
+  );
+}
+
+function HomeCmsFallback() {
+  return (
+    <>
+      <section
+        aria-busy="true"
+        className="min-h-[calc(100svh-3.5rem)] w-full bg-gradient-to-b from-[#FFF4EB] to-[#FDE4CE] md:min-h-[calc(100svh-4rem)]"
+      />
+      <section
+        aria-busy="true"
+        className="min-h-[calc(100svh-3.5rem)] w-full bg-[#1E1B24] md:min-h-[calc(100svh-4rem)]"
       />
     </>
   );

@@ -65,6 +65,11 @@ export function resolveMediaUrl(path: string) {
   return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+export function resolveContentMedia(path: string) {
+  if (!path || path.startsWith("/images/") || /^https?:\/\//i.test(path)) return path;
+  return resolveMediaUrl(path);
+}
+
 export function toEvent(raw: ApiEvent): Event | null {
   const slug = text(raw.slug);
   if (!slug || typeof raw.id !== "number") return null;
@@ -93,11 +98,30 @@ export function toEvent(raw: ApiEvent): Event | null {
   };
 }
 
+export async function fetchBackend(path: string): Promise<Response> {
+  const url = `${backendApiBase()}${path}`;
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await fetch(url, {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(2500),
+      });
+    } catch (error) {
+      lastError = error;
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+      }
+    }
+  }
+
+  throw lastError;
+}
+
 async function readBackend(path: string): Promise<{ status: number; body: unknown }> {
-  const response = await fetch(`${backendApiBase()}${path}`, {
-    cache: "no-store",
-    headers: { Accept: "application/json" },
-  });
+  const response = await fetchBackend(path);
   const body = await response.json().catch(() => null);
   return { status: response.status, body };
 }

@@ -13,7 +13,9 @@ import { canRegisterForEvent } from "@/lib/eventPhase";
 import { seatsRemaining } from "@/lib/events";
 import { formatEventWhen } from "@/lib/formatEventWhen";
 import { fontEn, fontThai } from "@/lib/fonts";
-import { pickLocalized, siteContentValue } from "@/lib/localized";
+import { chromeCopyFromContents } from "@/lib/chromeCopy";
+import { pickLocalized } from "@/lib/localized";
+import { registrationCopyFromContents } from "@/lib/registrationCopy";
 import { getEvents, getSiteContents } from "@/services/api";
 import "../globals.css";
 
@@ -54,14 +56,7 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [messages, contents] = await Promise.all([getMessages(), getSiteContents()]);
-  const brand = siteContentValue(contents, "global", "brand_name", locale);
-  const text = (page: string, key: string) => siteContentValue(contents, page, key, locale);
-  const socials = [
-    { label: "Facebook", href: text("footer", "facebook") },
-    { label: "Instagram", href: text("footer", "instagram") },
-    { label: "LINE", href: text("footer", "line") },
-  ].filter((item) => item.href.length > 0);
+  const messages = await getMessages();
 
   return (
     <html
@@ -75,28 +70,72 @@ export default async function LocaleLayout({
       >
         <NextIntlClientProvider messages={messages}>
           <SmoothScrollProvider>
-            <RegisterModalProvider>
-              <div className="flex min-h-svh flex-col">
-                <Header brand={brand} />
-                <div className="flex-1">{children}</div>
-                <Footer
-                  brand={brand}
-                  description={text("footer", "description")}
-                  address={text("footer", "address")}
-                  email={text("footer", "email")}
-                  phone={text("footer", "phone")}
-                  socials={socials}
-                  copyright={text("footer", "copyright")}
-                />
-              </div>
-              <Suspense fallback={null}>
-                <OpenEventOptions locale={locale} />
-              </Suspense>
-            </RegisterModalProvider>
+            <Suspense fallback={<ChromeFallback>{children}</ChromeFallback>}>
+              <LiveChrome locale={locale}>{children}</LiveChrome>
+            </Suspense>
           </SmoothScrollProvider>
         </NextIntlClientProvider>
       </body>
     </html>
+  );
+}
+
+function ChromeFallback({ children }: { children: React.ReactNode }) {
+  return (
+    <RegisterModalProvider>
+      <div className="flex min-h-svh flex-col">
+        <Header brand="VibeCheck" />
+        <div className="flex-1">{children}</div>
+        <footer id="contact" className="min-h-40 bg-plum" />
+      </div>
+    </RegisterModalProvider>
+  );
+}
+
+async function LiveChrome({
+  locale,
+  children,
+}: {
+  locale: string;
+  children: React.ReactNode;
+}) {
+  const [headerContents, footerContents, detailContents] = await Promise.all([
+    getSiteContents(locale, "header"),
+    getSiteContents(locale, "footer"),
+    getSiteContents(locale, "event_detail"),
+  ]);
+  const contents = [...headerContents, ...footerContents, ...detailContents];
+  const chrome = chromeCopyFromContents(contents, locale as "th" | "en");
+  const registrationCopy = registrationCopyFromContents(contents, locale as "th" | "en");
+
+  return (
+    <RegisterModalProvider copy={registrationCopy}>
+      <div className="flex min-h-svh flex-col">
+        <Header
+          brand={chrome.brand}
+          logoSrc={chrome.headerLogo}
+          navHome={chrome.navHome}
+          navEvents={chrome.navEvents}
+          ctaLabel={chrome.ctaLabel}
+        />
+        <div className="flex-1">{children}</div>
+        <Footer
+          brand={chrome.brand}
+          logoSrc={chrome.footerLogo}
+          homeLabel={chrome.navHome}
+          eventsLabel={chrome.navEvents}
+          description={chrome.description}
+          address={chrome.address}
+          email={chrome.email}
+          phone={chrome.phone}
+          socials={chrome.socials}
+          copyright={chrome.copyright}
+        />
+      </div>
+      <Suspense fallback={null}>
+        <OpenEventOptions locale={locale} />
+      </Suspense>
+    </RegisterModalProvider>
   );
 }
 
