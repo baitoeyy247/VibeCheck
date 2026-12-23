@@ -90,15 +90,11 @@ export default async function EventsPage() {
 }
 
 async function EventsBanner({ locale }: { locale: Locale }) {
-  const { title, subtitle, image } = await eventsBannerCopy(locale);
-  const subtitleLines = subtitle
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const { title, image } = await eventsBannerCopy(locale);
 
   return (
     <Reveal>
-      <section className="relative flex min-h-48 items-center justify-center overflow-hidden bg-[#1E1B24] md:min-h-56 lg:min-h-64">
+      <section className="relative flex min-h-36 items-center justify-center overflow-hidden bg-[#1E1B24] md:min-h-44 lg:min-h-48">
         <Image
           src={image}
           alt=""
@@ -111,19 +107,10 @@ async function EventsBanner({ locale }: { locale: Locale }) {
           aria-hidden
           className="absolute inset-0 bg-gradient-to-b from-[#5B1D48]/70 via-[#1E1B24]/55 to-[#1E1B24]/75"
         />
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center justify-center px-4 py-10 text-center md:py-12">
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center justify-center px-4 py-8 text-center md:py-10">
           <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] leading-relaxed font-extrabold tracking-normal text-white drop-shadow-sm">
             {title}
           </h1>
-          {subtitleLines.length > 0 ? (
-            <p className="mt-3 text-sm font-medium leading-relaxed tracking-normal text-white/90 sm:text-base md:text-lg">
-              {subtitleLines.map((line) => (
-                <span key={line} className="block">
-                  {line}
-                </span>
-              ))}
-            </p>
-          ) : null}
         </div>
       </section>
     </Reveal>
@@ -134,7 +121,7 @@ function EventsBannerFallback() {
   return (
     <section
       aria-busy="true"
-      className="relative flex min-h-48 items-center justify-center overflow-hidden bg-[#1E1B24] md:min-h-56 lg:min-h-64"
+      className="relative flex min-h-36 items-center justify-center overflow-hidden bg-[#1E1B24] md:min-h-44 lg:min-h-48"
     />
   );
 }

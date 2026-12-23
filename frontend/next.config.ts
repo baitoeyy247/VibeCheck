@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     globalNotFound: true,
+    turbopackPluginRuntimeStrategy: "forceWorkerThreads",
   },
   images: {
     unoptimized: true,
@@ -25,6 +26,12 @@ const nextConfig: NextConfig = {
       {
         protocol: "http",
         hostname: "127.0.0.1",
+        port: "8000",
+        pathname: "/storage/**",
+      },
+      {
+        protocol: "http",
+        hostname: "::1",
         port: "8000",
         pathname: "/storage/**",
       },

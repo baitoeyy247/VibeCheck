@@ -7,6 +7,7 @@ import { EventCard } from "@/components/events/EventCard";
 import { EventCover } from "@/components/events/EventCover";
 import { EventMap } from "@/components/events/EventMap";
 import { RichText } from "@/components/events/RichText";
+import { StickyRegister } from "@/components/events/StickyRegister";
 import { EventRegistrationForm } from "@/components/registration/EventRegistrationForm";
 import { Shell } from "@/components/Shell";
 import { Link } from "@/i18n/navigation";
@@ -188,6 +189,7 @@ async function EventDetailContent({
     return eventsCopy("spotsLeft", { count: item.seats_remaining });
   };
   const bandPad = "py-12 md:py-16";
+  const stickyBandPad = "pt-12 pb-36 md:pt-16 md:pb-16";
 
   return (
     <main className="flex-1">
@@ -311,7 +313,11 @@ async function EventDetailContent({
         </Shell>
       </section>
 
-      <section className={`bg-gradient-to-b from-[#FFF5F4] via-[#FDECEB] to-[#FBE4E1] ${bandPad}`}>
+      <section
+        className={`bg-gradient-to-b from-[#FFF5F4] via-[#FDECEB] to-[#FBE4E1] ${
+          related.length > 0 || !event.can_register ? bandPad : stickyBandPad
+        }`}
+      >
         <Shell>
           {event.can_register ? (
             <>
@@ -360,7 +366,7 @@ async function EventDetailContent({
       </section>
 
       {related.length > 0 ? (
-        <section className={`bg-[#FCE8E8] ${bandPad}`}>
+        <section className={`bg-[#FCE8E8] ${event.can_register ? stickyBandPad : bandPad}`}>
           <Shell>
             <h2 className="text-center text-[clamp(1.75rem,3vw,2.75rem)] leading-relaxed font-extrabold tracking-normal text-[#5B1D48]">
               {detail("relatedTitle")}
@@ -407,6 +413,10 @@ async function EventDetailContent({
             </ul>
           </Shell>
         </section>
+      ) : null}
+
+      {event.can_register ? (
+        <StickyRegister label={home("register")} className={registerClass} />
       ) : null}
     </main>
   );

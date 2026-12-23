@@ -147,7 +147,7 @@ export function EventRegistrationForm({
     try {
       const response = await fetch(
         `${backendApiBase()}/events/${encodeURIComponent(slug)}/registrations?email=${encodeURIComponent(trimmed)}`,
-        { headers: { Accept: "application/json" } },
+        { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) },
       );
       if (seq !== lookupSeq.current) return null;
       const payload = (await response.json().catch(() => null)) as { registered?: boolean } | null;
@@ -165,7 +165,7 @@ export function EventRegistrationForm({
     try {
       const response = await fetch(
         `${backendApiBase()}/events/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`,
-        { headers: { Accept: "application/json" } },
+        { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) },
       );
       const payload = (await response.json().catch(() => null)) as {
         event?: { seats_remaining?: number; can_register?: boolean };
@@ -238,9 +238,9 @@ export function EventRegistrationForm({
 
       setFieldErrors({});
       setServerError("");
+      setSubmitting(true);
       const alreadyRegistered = await lookupDuplicate(parsed.data.email);
       if (alreadyRegistered === null) return;
-      setSubmitting(true);
       let response: Response;
       try {
         response = await fetch(`${backendApiBase()}/events/${encodeURIComponent(slug)}/registrations`, {
