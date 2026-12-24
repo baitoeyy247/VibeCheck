@@ -28,6 +28,10 @@ class ContentController extends Controller
             ->keyBy('key');
 
         foreach ($request->validated('items') as $item) {
+            if (str_starts_with((string) $item['key'], 'hero_')) {
+                continue;
+            }
+
             $row = $rows->get($item['key']);
 
             if ($row === null) {

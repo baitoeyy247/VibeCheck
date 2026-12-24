@@ -42,6 +42,7 @@ class EventPayload
             'phase' => $phase,
             'can_register' => $phase === 'upcoming',
             'is_featured' => $event->is_featured,
+            'categories' => self::categories($event),
         ];
     }
 
@@ -76,7 +77,40 @@ class EventPayload
             'can_register' => $event->status === EventStatus::Published
                 && $event->phase(now(), $registered) === 'upcoming',
             'is_featured' => $event->is_featured,
+            'categories' => self::categories($event),
+            'category_ids' => self::categoryIds($event),
         ];
+    }
+
+    /**
+     * @return list<array{id: int, name: string, slug: string}>
+     */
+    private static function categories(Event $event): array
+    {
+        if (! $event->relationLoaded('categories')) {
+            $event->load('categories');
+        }
+
+        return $event->categories
+            ->map(fn ($category) => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'slug' => $category->slug,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function categoryIds(Event $event): array
+    {
+        if (! $event->relationLoaded('categories')) {
+            $event->load('categories');
+        }
+
+        return $event->categories->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
     }
 
     private static function registeredCount(Event $event): int

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ImageField } from "@/components/admin/ImageField";
 import {
   AdminButton,
@@ -16,6 +16,7 @@ import {
   emptyEventForm,
   eventToForm,
   fromDateTimeLocal,
+  type AdminCategory,
   type AdminEvent,
   type EventFormState,
 } from "@/lib/adminEvents";
@@ -33,6 +34,23 @@ export function EventForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [categoryError, setCategoryError] = useState("");
+
+  useEffect(() => {
+    adminJson<{ categories: AdminCategory[] }>("/categories")
+      .then((payload) => setCategories(payload.categories))
+      .catch((err) => setCategoryError(firstError(err, "โหลดหมวดหมู่ไม่สำเร็จ")));
+  }, []);
+
+  function toggleCategory(id: number) {
+    setForm((current) => ({
+      ...current,
+      category_ids: current.category_ids.includes(id)
+        ? current.category_ids.filter((item) => item !== id)
+        : [...current.category_ids, id],
+    }));
+  }
 
   function set<K extends keyof EventFormState>(key: K, value: EventFormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -71,6 +89,7 @@ export function EventForm({
         registration_close_at: fromDateTimeLocal(form.registration_close_at),
         status: form.status,
         is_featured: form.is_featured,
+        category_ids: form.category_ids,
       };
 
       const saved = event
@@ -134,6 +153,35 @@ export function EventForm({
             <option value="published">เผยแพร่</option>
           </select>
         </AdminField>
+        <div className="md:col-span-2">
+          <p className="mb-1.5 text-sm font-semibold tracking-normal text-[#5B1D48]">หมวดหมู่</p>
+          {categoryError ? <p className="mb-2 text-xs tracking-normal text-[#B42318]">{categoryError}</p> : null}
+          {categories.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {categories.map((category) => {
+                const checked = form.category_ids.includes(category.id);
+                return (
+                  <label
+                    key={category.id}
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-semibold tracking-normal ${
+                      checked ? "bg-[#FDECEB] text-[#9D3F5B]" : "bg-[#F8F4F2] text-[#5B1D48]"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-[#AA4465]"
+                      checked={checked}
+                      onChange={() => toggleCategory(category.id)}
+                    />
+                    {category.name}
+                  </label>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-sm tracking-normal text-[#5E5668]">ยังไม่มีหมวดหมู่ให้เลือก</p>
+          )}
+        </div>
         <AdminField label={thai ? "ชื่องาน" : "Event title"} required={thai}>
           <AdminInput
             value={thai ? form.title_th : form.title_en}

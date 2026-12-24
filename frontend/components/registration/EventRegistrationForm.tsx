@@ -3,11 +3,23 @@
 import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { backendApiBase } from "@/lib/backendApi";
 import { phoneFieldSchema, phoneInputValue, type RegistrationErrorCode } from "@/lib/registrationSchema";
 import { fillRegistrationCopy, type RegistrationCopy } from "@/lib/registrationCopy";
+
+type RegistrationFormValues = {
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  company: string;
+  consent: boolean;
+  seats: number;
+};
 
 type SuccessState = {
   name: string;
@@ -100,22 +112,78 @@ export function EventRegistrationForm({
   };
   const locale = useLocale();
   const router = useRouter();
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [company, setCompany] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [seats, setSeats] = useState(1);
   const [remaining, setRemaining] = useState(() => Math.max(0, Math.floor(seatsRemaining)));
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
   const [duplicateWarning, setDuplicateWarning] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<SuccessState | null>(null);
   const submittingRef = useRef(false);
   const lookupSeq = useRef(0);
   const seatLocked = locked || remaining < 1;
+  const emailInvalidMessage = copyText("emailInvalid", t("emailInvalid"));
+  const phoneIncompleteMessage = copyText("phoneIncomplete", t("phoneIncomplete"));
+  const phoneInvalidMessage = copyText("phoneInvalid", t("phoneInvalid"));
+  const seatsInvalidMessage = copyText("seatsInvalid", t("seatsInvalid"));
+  const maxLength80 = maxLengthMessage(80);
+  const maxLength120 = maxLengthMessage(120);
+  const schema = useMemo(
+    () =>
+      z.object({
+        first_name: z.string().trim().min(1, requiredMessage).max(80, maxLength80),
+        last_name: z.string().trim().min(1, requiredMessage).max(80, maxLength80),
+        email: z
+          .string()
+          .trim()
+          .min(1, requiredMessage)
+          .email(emailInvalidMessage)
+          .max(120, emailInvalidMessage),
+        phone: phoneFieldSchema({
+          required: requiredMessage,
+          incomplete: phoneIncompleteMessage,
+          invalid: phoneInvalidMessage,
+        }),
+        company: z.string().trim().max(120, maxLength120),
+        consent: z.boolean().refine((value) => value, consentRequiredMessage),
+        seats: z
+          .number({ error: seatsInvalidMessage })
+          .int(seatsInvalidMessage)
+          .min(1, seatsInvalidMessage)
+          .max(remaining, seatsInvalidMessage),
+      }),
+    [
+      consentRequiredMessage,
+      emailInvalidMessage,
+      maxLength120,
+      maxLength80,
+      phoneIncompleteMessage,
+      phoneInvalidMessage,
+      remaining,
+      requiredMessage,
+      seatsInvalidMessage,
+    ],
+  );
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    setError,
+    getValues,
+    control,
+    formState: { errors: fieldErrors, isSubmitting },
+  } = useForm<RegistrationFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      first_name: "",
+      last_name: "",
+      email: "",
+      phone: "",
+      company: "",
+      consent: false,
+      seats: 1,
+    },
+  });
+  const seats = useWatch({ control, name: "seats" });
+  const phoneField = register("phone");
+  const emailField = register("email");
 
   useEffect(() => {
     onPhaseChange?.(success ? "success" : "form");
@@ -130,11 +198,10 @@ export function EventRegistrationForm({
   }, [seatsRemaining]);
 
   useEffect(() => {
-    setSeats((current) => {
-      if (!Number.isInteger(current) || remaining < 1) return current;
-      return Math.min(current, remaining);
-    });
-  }, [remaining]);
+    const current = getValues("seats");
+    if (!Number.isInteger(current) || remaining < 1) return;
+    setValue("seats", Math.min(current, remaining));
+  }, [getValues, remaining, setValue]);
 
   async function lookupDuplicate(value: string) {
     const trimmed = value.trim().toLowerCase();
@@ -178,68 +245,19 @@ export function EventRegistrationForm({
     }
   }
 
-  async function onSubmit(formEvent: React.FormEvent) {
-    formEvent.preventDefault();
+  async function onValid(values: RegistrationFormValues) {
     if (submittingRef.current) return;
     submittingRef.current = true;
 
     try {
-      if (seatLocked) {
-        setServerError(serverErrorText("quota_full"));
-        return;
-      }
-
-      const schema = z.object({
-        first_name: z.string().trim().min(1, requiredMessage).max(80, maxLengthMessage(80)),
-        last_name: z.string().trim().min(1, requiredMessage).max(80, maxLengthMessage(80)),
-        email: z
-          .string()
-          .trim()
-          .min(1, requiredMessage)
-          .email(copyText("emailInvalid", t("emailInvalid")))
-          .max(120, copyText("emailInvalid", t("emailInvalid"))),
-        phone: phoneFieldSchema({
-          required: requiredMessage,
-          incomplete: copyText("phoneIncomplete", t("phoneIncomplete")),
-          invalid: copyText("phoneInvalid", t("phoneInvalid")),
-        }),
-        company: z.string().trim().max(120, maxLengthMessage(120)),
-        consent: z.boolean().refine((value) => value, consentRequiredMessage),
-        seats: z
-          .number({ error: copyText("seatsInvalid", t("seatsInvalid")) })
-          .int(copyText("seatsInvalid", t("seatsInvalid")))
-          .min(1, copyText("seatsInvalid", t("seatsInvalid")))
-          .max(remaining, copyText("seatsInvalid", t("seatsInvalid"))),
-      });
-      const parsed = schema.safeParse({
-        first_name: firstName,
-        last_name: lastName,
-        email,
-        phone,
-        company,
-        consent,
-        seats,
-      });
-      if (!parsed.success) {
-        const next: Record<string, string> = {};
-        for (const issue of parsed.error.issues) {
-          const key = String(issue.path[0] ?? "");
-          if (key && !next[key]) next[key] = issue.message;
-        }
-        setFieldErrors(next);
-        return;
-      }
-
-      const fullName = `${parsed.data.first_name} ${parsed.data.last_name}`;
+      const fullName = `${values.first_name} ${values.last_name}`;
       if (fullName.length > 120) {
-        setFieldErrors({ last_name: maxLengthMessage(120) });
+        setError("last_name", { message: maxLengthMessage(120) });
         return;
       }
 
-      setFieldErrors({});
       setServerError("");
-      setSubmitting(true);
-      const alreadyRegistered = await lookupDuplicate(parsed.data.email);
+      const alreadyRegistered = await lookupDuplicate(values.email);
       if (alreadyRegistered === null) return;
       let response: Response;
       try {
@@ -247,13 +265,14 @@ export function EventRegistrationForm({
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
-            first_name: parsed.data.first_name,
-            last_name: parsed.data.last_name,
-            email: parsed.data.email,
-            phone: parsed.data.phone,
-            company: parsed.data.company,
+            first_name: values.first_name,
+            last_name: values.last_name,
+            email: values.email,
+            phone: values.phone,
+            company: values.company,
             locale,
-            seats: parsed.data.seats,
+            seats: values.seats,
+            consent: values.consent,
           }),
           signal: AbortSignal.timeout(15000),
         });
@@ -294,8 +313,17 @@ export function EventRegistrationForm({
       router.refresh();
     } finally {
       submittingRef.current = false;
-      setSubmitting(false);
     }
+  }
+
+  function onSubmit(formEvent: React.FormEvent<HTMLFormElement>) {
+    formEvent.preventDefault();
+    if (submittingRef.current) return;
+    if (seatLocked) {
+      setServerError(serverErrorText("quota_full"));
+      return;
+    }
+    void handleSubmit(onValid)(formEvent);
   }
 
   const successView = success ? (
@@ -355,10 +383,9 @@ export function EventRegistrationForm({
           className={fieldClass}
           autoComplete="given-name"
           placeholder={copyText("firstNamePlaceholder", t("firstNamePlaceholder"))}
-          value={firstName}
-          onChange={(change) => setFirstName(change.target.value)}
+          {...register("first_name")}
         />
-        {fieldErrors.first_name ? <p className={errorClass}>{fieldErrors.first_name}</p> : null}
+        {fieldErrors.first_name?.message ? <p className={errorClass}>{fieldErrors.first_name.message}</p> : null}
       </div>
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-last-name`}>
@@ -369,10 +396,9 @@ export function EventRegistrationForm({
           className={fieldClass}
           autoComplete="family-name"
           placeholder={copyText("lastNamePlaceholder", t("lastNamePlaceholder"))}
-          value={lastName}
-          onChange={(change) => setLastName(change.target.value)}
+          {...register("last_name")}
         />
-        {fieldErrors.last_name ? <p className={errorClass}>{fieldErrors.last_name}</p> : null}
+        {fieldErrors.last_name?.message ? <p className={errorClass}>{fieldErrors.last_name.message}</p> : null}
       </div>
       </div>
       <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
@@ -386,17 +412,18 @@ export function EventRegistrationForm({
           className={fieldClass}
           autoComplete="email"
           placeholder={copyText("emailPlaceholder", t("emailPlaceholder"))}
-          value={email}
+          {...emailField}
           onChange={(change) => {
             lookupSeq.current += 1;
-            setEmail(change.target.value);
             setDuplicateWarning(false);
+            void emailField.onChange(change);
           }}
           onBlur={(blurEvent) => {
+            void emailField.onBlur(blurEvent);
             void lookupDuplicate(blurEvent.target.value);
           }}
         />
-        {fieldErrors.email ? <p className={errorClass}>{fieldErrors.email}</p> : null}
+        {fieldErrors.email?.message ? <p className={errorClass}>{fieldErrors.email.message}</p> : null}
       </div>
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-phone`}>
@@ -410,18 +437,22 @@ export function EventRegistrationForm({
           maxLength={10}
           className={fieldClass}
           placeholder={copyText("phonePlaceholder", t("phonePlaceholder"))}
-          value={phone}
           aria-invalid={fieldErrors.phone ? true : undefined}
+          {...phoneField}
           onPaste={(paste) => {
             paste.preventDefault();
             const text = paste.clipboardData.getData("text");
-            const start = paste.currentTarget.selectionStart ?? phone.length;
-            const end = paste.currentTarget.selectionEnd ?? phone.length;
-            setPhone(phoneInputValue(phone.slice(0, start) + text + phone.slice(end)));
+            const current = paste.currentTarget.value;
+            const start = paste.currentTarget.selectionStart ?? current.length;
+            const end = paste.currentTarget.selectionEnd ?? current.length;
+            setValue("phone", phoneInputValue(current.slice(0, start) + text + current.slice(end)), { shouldDirty: true });
           }}
-          onChange={(change) => setPhone(phoneInputValue(change.target.value))}
+          onChange={(change) => {
+            change.target.value = phoneInputValue(change.target.value);
+            void phoneField.onChange(change);
+          }}
         />
-        {fieldErrors.phone ? <p className={errorClass}>{fieldErrors.phone}</p> : null}
+        {fieldErrors.phone?.message ? <p className={errorClass}>{fieldErrors.phone.message}</p> : null}
       </div>
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -434,10 +465,9 @@ export function EventRegistrationForm({
           className={fieldClass}
           autoComplete="organization"
           placeholder={copyText("companyPlaceholder", t("companyPlaceholder"))}
-          value={company}
-          onChange={(change) => setCompany(change.target.value)}
+          {...register("company")}
         />
-        {fieldErrors.company ? <p className={errorClass}>{fieldErrors.company}</p> : null}
+        {fieldErrors.company?.message ? <p className={errorClass}>{fieldErrors.company.message}</p> : null}
       </div>
       <div>
         <label className={labelClass} htmlFor={`${idPrefix}-seats`}>
@@ -448,8 +478,8 @@ export function EventRegistrationForm({
             type="button"
             className="h-full w-11 shrink-0 text-lg leading-none text-[#5B1D48] disabled:opacity-40"
             aria-label={copyText("seatsDecrease", t("seatsDecrease"))}
-            disabled={submitting || seatLocked || !Number.isInteger(seats) || seats <= 1}
-            onClick={() => setSeats((current) => Math.max(1, current - 1))}
+            disabled={isSubmitting || seatLocked || !Number.isInteger(seats) || seats <= 1}
+            onClick={() => setValue("seats", Math.max(1, seats - 1))}
           >
             −
           </button>
@@ -463,32 +493,31 @@ export function EventRegistrationForm({
             value={Number.isInteger(seats) ? seats : ""}
             aria-invalid={fieldErrors.seats ? true : undefined}
             className="h-full w-full border-0 bg-transparent text-center text-base leading-relaxed tracking-normal text-[#1E1B24] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            {...register("seats", { valueAsNumber: true })}
             onChange={(change) => {
               const raw = change.target.value;
               if (raw === "") {
-                setSeats(Number.NaN);
+                setValue("seats", Number.NaN, { shouldDirty: true });
                 return;
               }
               const next = Number(raw);
-              if (Number.isInteger(next)) setSeats(next);
+              if (Number.isInteger(next)) setValue("seats", next, { shouldDirty: true });
             }}
           />
           <button
             type="button"
             className="h-full w-11 shrink-0 text-lg leading-none text-[#5B1D48] disabled:opacity-40"
             aria-label={copyText("seatsIncrease", t("seatsIncrease"))}
-            disabled={submitting || seatLocked || remaining < 1 || (Number.isInteger(seats) && seats >= remaining)}
-            onClick={() =>
-              setSeats((current) => {
-                const base = Number.isInteger(current) ? current : 0;
-                return Math.min(remaining, base + 1);
-              })
-            }
+            disabled={isSubmitting || seatLocked || remaining < 1 || (Number.isInteger(seats) && seats >= remaining)}
+            onClick={() => {
+              const base = Number.isInteger(seats) ? seats : 0;
+              setValue("seats", Math.min(remaining, base + 1));
+            }}
           >
             +
           </button>
         </div>
-        {fieldErrors.seats ? <p className={errorClass}>{fieldErrors.seats}</p> : null}
+        {fieldErrors.seats?.message ? <p className={errorClass}>{fieldErrors.seats.message}</p> : null}
       </div>
       </div>
       </div>
@@ -497,15 +526,14 @@ export function EventRegistrationForm({
           id={`${idPrefix}-consent`}
           type="checkbox"
           className="mt-1 size-5 shrink-0 accent-[#AA4465]"
-          checked={consent}
           aria-invalid={fieldErrors.consent ? true : undefined}
-          onChange={(change) => setConsent(change.target.checked)}
+          {...register("consent")}
         />
         <span>
           {copyText("consent", t("consent"))}
-          {fieldErrors.consent ? (
+          {fieldErrors.consent?.message ? (
             <span className="mt-1 block font-semibold leading-relaxed tracking-normal text-[#AA4465]">
-              {fieldErrors.consent}
+              {fieldErrors.consent.message}
             </span>
           ) : null}
         </span>
@@ -517,10 +545,10 @@ export function EventRegistrationForm({
       ) : null}
       <button
         type="submit"
-        disabled={submitting || seatLocked}
+        disabled={isSubmitting || seatLocked}
         className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#9D3F5B] px-6 text-sm font-semibold leading-relaxed tracking-normal text-white transition-colors duration-300 hover:bg-[#81344B] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {submitting ? copyText("submitting", t("submitting")) : copyText("submit", t("submit"))}
+        {isSubmitting ? copyText("submitting", t("submitting")) : copyText("submit", t("submit"))}
       </button>
     </form>
   );

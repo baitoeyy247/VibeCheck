@@ -20,8 +20,18 @@ const socials = [
 ] as const;
 
 export async function generateMetadata() {
+  const locale = await getLocale();
   const t = await getTranslations("contactPage");
-  return { title: t("title") };
+  if (!hasLocale(routing.locales, locale)) {
+    return { title: t("title") };
+  }
+
+  try {
+    const contents = await getSiteContents(locale, "contact");
+    return { title: siteContentValue(contents, "contact", "banner_title", locale) || t("title") };
+  } catch {
+    return { title: t("title") };
+  }
 }
 
 function contactMapSrc(embedValue: string, address: string, locale: Locale) {
@@ -59,6 +69,13 @@ async function ContactContent({ locale }: { locale: Locale }) {
     siteContentValue(footerContents, "footer", key, locale as Locale);
   const title = value("banner_title") || t("title");
   const subtitle = value("banner_subtitle") || t("subtitle");
+  const addressLabel = value("address_label") || t("address");
+  const contactLabel = value("contact_label") || t("contact");
+  const phoneLabel = value("phone_label") || t("phone");
+  const emailLabel = value("email_label") || t("email");
+  const hoursLabel = value("hours_label") || t("hours");
+  const socialLabel = value("social_label") || t("social");
+  const mapLabel = value("map_label") || t("map");
   const subtitleLines = subtitle
     .split("\n")
     .map((line) => line.trim())
@@ -93,7 +110,7 @@ async function ContactContent({ locale }: { locale: Locale }) {
                 {title}
               </h1>
               {subtitleLines.length > 0 ? (
-                <p className="mt-4 w-full text-[clamp(11px,3.6vw,13.5px)] font-medium leading-relaxed tracking-normal text-white sm:text-base md:text-lg">
+                <p className="mt-4 w-full text-sm font-medium leading-relaxed tracking-normal text-white sm:text-base md:text-lg">
                   {subtitleLines.map((line) => (
                     <span key={line} className="block whitespace-nowrap">
                       {line}
@@ -113,19 +130,19 @@ async function ContactContent({ locale }: { locale: Locale }) {
               <div className="space-y-8">
                 {address ? (
                   <div>
-                    <h2 className={headingClass}>{t("address")}</h2>
+                    <h2 className={headingClass}>{addressLabel}</h2>
                     <p className={`mt-3 whitespace-pre-line ${copyClass}`}>{address}</p>
                   </div>
                 ) : null}
 
                 {phone || email || hours ? (
                   <div>
-                    <h2 className={headingClass}>{t("contact")}</h2>
+                    <h2 className={headingClass}>{contactLabel}</h2>
                     <ul className="mt-3 flex flex-col gap-y-3">
                       {phone ? (
                         <li className="flex min-h-11 min-w-0 flex-wrap items-baseline gap-x-3">
                           <span className="shrink-0 text-sm font-semibold leading-relaxed tracking-normal text-[#5B1D48] md:text-base">
-                            {t("phone")}
+                            {phoneLabel}
                           </span>
                           <a
                             href={`tel:${phone.replace(/[^\d+]/g, "")}`}
@@ -138,7 +155,7 @@ async function ContactContent({ locale }: { locale: Locale }) {
                       {email ? (
                         <li className="flex min-h-11 min-w-0 flex-wrap items-baseline gap-x-3">
                           <span className="shrink-0 text-sm font-semibold leading-relaxed tracking-normal text-[#5B1D48] md:text-base">
-                            {t("email")}
+                            {emailLabel}
                           </span>
                           <a
                             href={`mailto:${email}`}
@@ -151,7 +168,7 @@ async function ContactContent({ locale }: { locale: Locale }) {
                       {hours ? (
                         <li className="flex min-h-11 min-w-0 flex-wrap items-baseline gap-x-3">
                           <span className="shrink-0 text-sm font-semibold leading-relaxed tracking-normal text-[#5B1D48] md:text-base">
-                            {t("hours")}
+                            {hoursLabel}
                           </span>
                           <span className={copyClass}>{hours}</span>
                         </li>
@@ -162,7 +179,7 @@ async function ContactContent({ locale }: { locale: Locale }) {
 
                 {links.length > 0 ? (
                   <div>
-                    <h2 className={headingClass}>{t("social")}</h2>
+                    <h2 className={headingClass}>{socialLabel}</h2>
                     <ul className="mt-4 flex flex-wrap gap-2">
                       {links.map((item) => (
                         <li key={item.key}>
@@ -184,13 +201,13 @@ async function ContactContent({ locale }: { locale: Locale }) {
             </Reveal>
 
             <Reveal className="order-2 min-w-0 md:col-span-7 lg:col-span-8">
-              <aside aria-label={t("map")} className="flex w-full flex-col">
+              <aside aria-label={mapLabel} className="flex w-full flex-col">
                 <div className="mx-auto w-full max-w-[640px] lg:max-w-[720px]">
-                <h2 className={`${headingClass} pl-4`}>{t("map")}</h2>
+                <h2 className={`${headingClass} pl-4`}>{mapLabel}</h2>
                 <div className="mt-4 aspect-[3/2] w-full overflow-hidden rounded-none border border-[#5B1D48]/15 bg-[#F7EEEC]">
                   {mapSrc ? (
                     <iframe
-                      title={address ? `${t("map")}: ${address}` : t("map")}
+                      title={address ? `${mapLabel}: ${address}` : mapLabel}
                       src={mapSrc}
                       loading="lazy"
                       referrerPolicy="no-referrer-when-downgrade"

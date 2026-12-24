@@ -20,6 +20,7 @@ class EventController extends Controller
         $perPage = min(100, max(1, $request->integer('per_page', 15)));
 
         $events = Event::query()
+            ->with('categories')
             ->withBookedSeats()
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
             ->when($request->filled('q'), function ($query) use ($request) {
@@ -51,8 +52,10 @@ class EventController extends Controller
 
     public function store(StoreEventRequest $request): JsonResponse
     {
-        $event = Event::query()->create($request->validated());
+        $event = Event::query()->create($request->safe()->except('category_ids'));
+        $event->categories()->sync($request->validated('category_ids') ?? []);
         $this->keepSingleFeatured($event);
+        $event->load(['categories']);
         $event->loadBookedSeats();
 
         return response()->json([
@@ -62,6 +65,7 @@ class EventController extends Controller
 
     public function show(Event $event): JsonResponse
     {
+        $event->load('categories');
         $event->loadBookedSeats();
 
         return response()->json([
@@ -71,8 +75,14 @@ class EventController extends Controller
 
     public function update(UpdateEventRequest $request, Event $event): JsonResponse
     {
-        $event->update($request->validated());
+        $event->update($request->safe()->except('category_ids'));
+
+        if ($request->exists('category_ids')) {
+            $event->categories()->sync($request->validated('category_ids') ?? []);
+        }
+
         $this->keepSingleFeatured($event);
+        $event->load('categories');
         $event->loadBookedSeats();
 
         return response()->json([
@@ -103,6 +113,7 @@ class EventController extends Controller
             'cover_image' => Storage::disk('public')->url((string) $path),
         ]);
         $this->deleteStoredCover($previous);
+        $event->load('categories');
         $event->loadBookedSeats();
 
         return response()->json([

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class StoreRegistrationRequest extends FormRequest
 {
@@ -24,6 +26,7 @@ class StoreRegistrationRequest extends FormRequest
             'company' => ['nullable', 'string', 'max:120'],
             'locale' => ['required', 'in:th,en'],
             'seats' => ['required', 'integer', 'min:1'],
+            'consent' => ['accepted'],
         ];
     }
 
@@ -43,7 +46,20 @@ class StoreRegistrationRequest extends FormRequest
             'seats.required' => 'กรุณาระบุจำนวนที่นั่ง',
             'seats.integer' => 'จำนวนที่นั่งต้องเป็นจำนวนเต็ม',
             'seats.min' => 'จำนวนที่นั่งต้องอย่างน้อย 1',
+            'consent.accepted' => 'กรุณายินยอมก่อนส่งแบบฟอร์ม',
         ];
+    }
+
+    protected function failedValidation(Validator $validator): void
+    {
+        if ($validator->errors()->has('consent')) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'กรุณายินยอมก่อนส่งแบบฟอร์ม',
+                'code' => 'consent_required',
+            ], 422));
+        }
+
+        parent::failedValidation($validator);
     }
 
     protected function prepareForValidation(): void

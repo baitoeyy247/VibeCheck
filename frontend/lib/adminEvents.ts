@@ -20,6 +20,14 @@ export type AdminEvent = {
   status: "draft" | "published";
   phase: string;
   is_featured: boolean;
+  categories?: AdminCategory[];
+  category_ids?: number[];
+};
+
+export type AdminCategory = {
+  id: number;
+  name: string;
+  slug: string;
 };
 
 export type AdminEventList = {
@@ -45,6 +53,7 @@ export type EventFormState = {
   registration_close_at: string;
   status: "draft" | "published";
   is_featured: boolean;
+  category_ids: number[];
 };
 
 export const emptyEventForm = (): EventFormState => ({
@@ -65,6 +74,7 @@ export const emptyEventForm = (): EventFormState => ({
   registration_close_at: "",
   status: "draft",
   is_featured: false,
+  category_ids: [],
 });
 
 export function eventToForm(event: AdminEvent): EventFormState {
@@ -86,6 +96,7 @@ export function eventToForm(event: AdminEvent): EventFormState {
     registration_close_at: toDateTimeLocal(event.registration_close_at),
     status: event.status,
     is_featured: event.is_featured,
+    category_ids: event.category_ids ?? event.categories?.map((category) => category.id) ?? [],
   };
 }
 
@@ -129,6 +140,7 @@ export function eventWritePayload(event: AdminEvent, patch: Partial<EventFormSta
     registration_close_at: fromDateTimeLocal(form.registration_close_at),
     status: form.status,
     is_featured: form.is_featured,
+    category_ids: form.category_ids,
   };
 }
 

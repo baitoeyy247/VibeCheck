@@ -21,6 +21,15 @@ import { getEvents, getSiteContents } from "@/services/api";
 const viewAllClass =
   "inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-plum bg-plum px-6 text-sm font-semibold text-white transition-[background-color,color,border-color] duration-300 hover:bg-white hover:text-plum focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum";
 
+function upcomingButtonHref(value: string) {
+  const href = value.trim();
+  return href.length > 0 ? href : "/events";
+}
+
+function isExternalHref(href: string) {
+  return /^https?:\/\//i.test(href);
+}
+
 export default async function HomePage() {
   const locale = await getLocale();
   if (!hasLocale(routing.locales, locale)) {
@@ -87,7 +96,7 @@ async function HomeLiveEvents({ locale }: { locale: Locale }) {
   // eslint-disable-next-line react-hooks/purity -- request time, after connection()
   const now = Date.now();
   const [events, badges, eventsCopy, home, format, contents] = await Promise.all([
-    getEvents().catch(() => []),
+    getEvents("upcoming").catch(() => []),
     getTranslations("badges"),
     getTranslations("events"),
     getTranslations("homePage"),
@@ -95,6 +104,8 @@ async function HomeLiveEvents({ locale }: { locale: Locale }) {
     getSiteContents(locale, "home"),
   ]);
   const heading = siteContentValue(contents, "home", "list_heading", locale);
+  const viewAllLabel = siteContentValue(contents, "home", "list_button_text", locale) || home("viewAll");
+  const viewAllHref = upcomingButtonHref(siteContentValue(contents, "home", "list_button_link", locale));
 
   const featured = events.find((event) => event.is_featured) ?? null;
   const upcoming = nextUpcomingEvents(events, 3, now);
@@ -187,10 +198,17 @@ async function HomeLiveEvents({ locale }: { locale: Locale }) {
             })}
           </Stagger>
           <div className="mt-8 flex justify-center md:mt-10 min-[1440px]:mt-12">
-            <Link href="/events" className={viewAllClass}>
-              {home("viewAll")}
-              <ChevronRight className="size-4" aria-hidden />
-            </Link>
+            {isExternalHref(viewAllHref) ? (
+              <a href={viewAllHref} className={viewAllClass}>
+                {viewAllLabel}
+                <ChevronRight className="size-4" aria-hidden />
+              </a>
+            ) : (
+              <Link href={viewAllHref} className={viewAllClass}>
+                {viewAllLabel}
+                <ChevronRight className="size-4" aria-hidden />
+              </Link>
+            )}
           </div>
         </Shell>
       </section>

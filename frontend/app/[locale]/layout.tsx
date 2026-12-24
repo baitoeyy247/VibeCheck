@@ -99,7 +99,7 @@ async function LiveChrome({
   locale: string;
   children: React.ReactNode;
 }) {
-  const eventsPromise = getEvents().catch(() => []);
+  const eventsPromise = getEvents("upcoming").catch(() => []);
   const [headerContents, footerContents, detailContents] = await Promise.all([
     getSiteContents(locale, "header"),
     getSiteContents(locale, "footer"),

@@ -15,6 +15,7 @@ import { adminJson, firstError } from "@/lib/adminApi";
 import {
   formatAdminDate,
   groupContentItems,
+  isHeroContentKey,
   type ContentPageId,
   type SiteContentItem,
   type SiteContentPage,
@@ -72,7 +73,7 @@ export function ContentEditor({
   const missingThai = useMemo(() => {
     return Object.values(drafts)
       .flat()
-      .some((item) => !item.value_th.trim());
+      .some((item) => !isHeroContentKey(item.key) && !item.value_th.trim());
   }, [drafts]);
 
   function updateItem(page: string, key: string, patch: Partial<DraftItem>) {
@@ -94,7 +95,7 @@ export function ContentEditor({
     setSaving(true);
     try {
       for (const page of pages) {
-        const items = drafts[page.id] ?? [];
+        const items = (drafts[page.id] ?? []).filter((item) => !isHeroContentKey(item.key));
         const savedItems = [];
         for (const item of items) {
           let valueTh = item.value_th.trim();

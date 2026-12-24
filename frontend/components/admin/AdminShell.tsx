@@ -11,6 +11,7 @@ const NAV = [
   { href: "/admin/pages", label: "Pages" },
   { href: "/admin/chrome", label: "Header & Footer" },
   { href: "/admin/events", label: "Events" },
+  { href: "/admin/categories", label: "หมวดหมู่" },
   { href: "/admin/registrations", label: "ผู้ลงทะเบียน" },
 ];
 

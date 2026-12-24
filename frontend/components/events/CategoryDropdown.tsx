@@ -13,9 +13,11 @@ const ease = [0.22, 1, 0.36, 1] as const;
 export function CategoryDropdown({
   value,
   onChange,
+  categories = [],
 }: {
   value: CategoryFilter;
   onChange: (value: CategoryFilter) => void;
+  categories?: { slug: string; name: string }[];
 }) {
   const t = useTranslations("eventsPage");
   const reduce = useReducedMotion() === true;
@@ -27,16 +29,22 @@ export function CategoryDropdown({
   const typeQuery = useRef("");
   const typeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const options = useMemo(
-    () => [
+  const options = useMemo(() => {
+    const source =
+      categories.length > 0
+        ? categories
+        : eventCategories.map((slug) => ({ slug, name: slug }));
+
+    return [
       { value: "all" as const, label: t("categories.all") },
-      ...eventCategories.map((item) => ({
-        value: item,
-        label: t(`categories.${item}`),
+      ...source.map((item) => ({
+        value: item.slug,
+        label: (eventCategories as readonly string[]).includes(item.slug)
+          ? t(`categories.${item.slug as (typeof eventCategories)[number]}`)
+          : item.name,
       })),
-    ],
-    [t],
-  );
+    ];
+  }, [categories, t]);
 
   const selectedIndex = Math.max(
     0,

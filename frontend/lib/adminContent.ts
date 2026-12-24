@@ -26,7 +26,6 @@ export const CMS_PAGES: { id: Exclude<ContentPageId, "header" | "footer">; title
 
 const SECTION_RULES: Record<ContentPageId, { title: string; match: (key: string) => boolean }[]> = {
   home: [
-    { title: "Hero", match: (key) => key.startsWith("hero_") },
     { title: "งานที่กำลังจะมาถึง", match: (key) => key.startsWith("list_") },
     { title: "About", match: (key) => key.startsWith("about_") },
     { title: "CTA", match: (key) => key.startsWith("cta_") },
@@ -56,9 +55,9 @@ const SECTION_RULES: Record<ContentPageId, { title: string; match: (key: string)
   ],
   contact: [
     { title: "Banner", match: (key) => key.startsWith("banner_") },
-    { title: "ข้อมูลติดต่อ", match: (key) => ["address", "phone", "email", "hours"].includes(key) },
+    { title: "ข้อมูลติดต่อ", match: (key) => ["address_label", "address", "contact_label", "phone_label", "phone", "email_label", "email", "hours_label", "hours"].includes(key) },
     { title: "แผนที่", match: (key) => key.startsWith("map_") },
-    { title: "โซเชียล", match: (key) => ["facebook", "instagram", "line"].includes(key) },
+    { title: "โซเชียล", match: (key) => ["social_label", "facebook", "instagram", "line"].includes(key) },
   ],
   header: [
     { title: "โลโก้และชื่อเว็บ", match: (key) => key === "brand_name" || key.includes("logo") },
@@ -73,17 +72,22 @@ const SECTION_RULES: Record<ContentPageId, { title: string; match: (key: string)
   ],
 };
 
+export function isHeroContentKey(key: string) {
+  return key.startsWith("hero_");
+}
+
 export function groupContentItems<T extends { key: string }>(page: ContentPageId, items: T[]) {
+  const visible = items.filter((item) => !isHeroContentKey(item.key));
   const used = new Set<string>();
   const sections = SECTION_RULES[page]
     .map((section) => {
-      const sectionItems = items.filter((item) => section.match(item.key));
+      const sectionItems = visible.filter((item) => section.match(item.key));
       sectionItems.forEach((item) => used.add(item.key));
       return { title: section.title, items: sectionItems };
     })
     .filter((section) => section.items.length > 0);
 
-  const rest = items.filter((item) => !used.has(item.key));
+  const rest = visible.filter((item) => !used.has(item.key));
   if (rest.length > 0) sections.push({ title: "เนื้อหาอื่น", items: rest });
   return sections;
 }

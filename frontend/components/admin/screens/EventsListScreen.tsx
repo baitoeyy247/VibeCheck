@@ -69,10 +69,11 @@ export function EventsListScreen() {
       </div>
       <StatusMessage error={error} />
       <AdminCard className="overflow-x-auto p-0 md:p-0">
-        <table className="min-w-[760px] w-full text-left text-sm tracking-normal">
+        <table className="min-w-[920px] w-full text-left text-sm tracking-normal">
           <thead className="bg-[#FDECEB] text-[#5B1D48]">
             <tr>
               <th className="px-4 py-3 font-semibold">ชื่องาน</th>
+              <th className="px-4 py-3 font-semibold">หมวดหมู่</th>
               <th className="px-4 py-3 font-semibold">วันที่</th>
               <th className="px-4 py-3 font-semibold">สถานะ</th>
               <th className="px-4 py-3 font-semibold">ลงทะเบียนแล้ว/โควตา</th>
@@ -85,6 +86,22 @@ export function EventsListScreen() {
                 <td className="px-4 py-3">
                   <p className="font-semibold">{event.title_th}</p>
                   {event.is_featured ? <p className="text-xs text-[#9D3F5B]">งานเด่น</p> : null}
+                </td>
+                <td className="px-4 py-3">
+                  {event.categories && event.categories.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {event.categories.map((category) => (
+                        <span
+                          key={category.id}
+                          className="inline-flex rounded-full bg-[#FDECEB] px-2 py-0.5 text-xs font-semibold tracking-normal text-[#9D3F5B]"
+                        >
+                          {category.name}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-[#5E5668]">-</span>
+                  )}
                 </td>
                 <td className="px-4 py-3">{formatAdminDate(event.start_at)}</td>
                 <td className="px-4 py-3">{statusLabel(event.status, event.phase)}</td>

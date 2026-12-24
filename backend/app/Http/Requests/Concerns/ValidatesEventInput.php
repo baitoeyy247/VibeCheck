@@ -39,6 +39,8 @@ trait ValidatesEventInput
             'registration_close_at' => ['required', 'date'],
             'status' => ['required', Rule::enum(EventStatus::class)],
             'is_featured' => ['sometimes', 'boolean'],
+            'category_ids' => ['sometimes', 'array'],
+            'category_ids.*' => ['integer', 'distinct', Rule::exists('categories', 'id')],
         ];
     }
 
@@ -54,6 +56,8 @@ trait ValidatesEventInput
             'location_th.required' => 'กรุณากรอกสถานที่ภาษาไทย',
             'capacity.min' => 'จำนวนที่นั่งต้องไม่น้อยกว่าจำนวนที่ลงทะเบียนแล้ว',
             'end_at.after' => 'เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม',
+            'category_ids.array' => 'หมวดหมู่ต้องเป็นรายการ',
+            'category_ids.*.exists' => 'ไม่พบหมวดหมู่ที่เลือก',
         ];
     }
 

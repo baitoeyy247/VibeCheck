@@ -92,6 +92,135 @@ class ConcertApiTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_home_content_can_be_saved_without_updating_hero_fields(): void
+    {
+        SiteContent::query()->create([
+            'page' => 'home',
+            'key' => 'hero_title',
+            'type' => 'text',
+            'label' => 'หัวข้อหลัก',
+            'value_th' => 'หัวข้อเดิม',
+            'value_en' => 'Old title',
+            'sort_order' => 1,
+        ]);
+        SiteContent::query()->create([
+            'page' => 'home',
+            'key' => 'list_heading',
+            'type' => 'text',
+            'label' => 'หัวข้อรายการ',
+            'value_th' => 'งานที่กำลังจะมาถึง',
+            'value_en' => 'Upcoming events',
+            'sort_order' => 2,
+        ]);
+
+        $admin = User::factory()->create();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/admin/contents/home', [
+                'items' => [
+                    ['key' => 'list_heading', 'value_th' => 'งานรอบใหม่', 'value_en' => 'New shows'],
+                    ['key' => 'hero_title', 'value_th' => '', 'value_en' => null],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('items.1.value_th', 'งานรอบใหม่');
+
+        $this->assertDatabaseHas('site_contents', [
+            'page' => 'home',
+            'key' => 'hero_title',
+            'value_th' => 'หัวข้อเดิม',
+            'value_en' => 'Old title',
+        ]);
+        $this->assertDatabaseHas('site_contents', [
+            'page' => 'home',
+            'key' => 'list_heading',
+            'value_th' => 'งานรอบใหม่',
+        ]);
+    }
+
+    public function test_home_upcoming_button_settings_can_be_read_and_saved(): void
+    {
+        SiteContent::query()->create([
+            'page' => 'home',
+            'key' => 'list_button_text',
+            'type' => 'text',
+            'label' => 'ข้อความปุ่ม',
+            'value_th' => 'ดูอีเวนต์ทั้งหมด',
+            'value_en' => 'View all events',
+            'sort_order' => 1,
+        ]);
+        SiteContent::query()->create([
+            'page' => 'home',
+            'key' => 'list_button_link',
+            'type' => 'text',
+            'label' => 'ลิงก์ปุ่ม',
+            'value_th' => '/events',
+            'value_en' => '/events',
+            'sort_order' => 2,
+        ]);
+
+        $this->getJson('/api/contents?page=home&locale=th')
+            ->assertOk()
+            ->assertJsonPath('contents.list_button_text', 'ดูอีเวนต์ทั้งหมด')
+            ->assertJsonPath('contents.list_button_link', '/events');
+
+        $this->getJson('/api/contents?page=home&locale=en')
+            ->assertOk()
+            ->assertJsonPath('contents.list_button_text', 'View all events')
+            ->assertJsonPath('contents.list_button_link', '/events');
+
+        $admin = User::factory()->create();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/admin/contents/home', [
+                'items' => [
+                    ['key' => 'list_button_text', 'value_th' => 'ดูงานทั้งหมด', 'value_en' => 'See all shows'],
+                    ['key' => 'list_button_link', 'value_th' => '/events', 'value_en' => 'https://example.com/events'],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('items.0.value_th', 'ดูงานทั้งหมด')
+            ->assertJsonPath('items.1.value_en', 'https://example.com/events');
+
+        $this->getJson('/api/contents?page=home&locale=en')
+            ->assertOk()
+            ->assertJsonPath('contents.list_button_text', 'See all shows')
+            ->assertJsonPath('contents.list_button_link', 'https://example.com/events');
+    }
+
+    public function test_registration_requires_consent(): void
+    {
+        Event::factory()->create([
+            'slug' => 'consent-show',
+            'capacity' => 5,
+        ]);
+
+        $this->postJson('/api/events/consent-show/registrations', [
+            'first_name' => 'สมชาย',
+            'last_name' => 'ใจดี',
+            'email' => 'noconsent@example.com',
+            'phone' => '0812345678',
+            'locale' => 'th',
+            'seats' => 1,
+        ])->assertUnprocessable()
+            ->assertJsonPath('code', 'consent_required');
+
+        $this->postJson('/api/events/consent-show/registrations', [
+            ...$this->person('falseconsent@example.com'),
+            'consent' => false,
+        ])->assertUnprocessable()
+            ->assertJsonPath('code', 'consent_required');
+
+        $this->assertSame(0, Registration::query()->whereIn('email', [
+            'noconsent@example.com',
+            'falseconsent@example.com',
+        ])->count());
+
+        $this->postJson('/api/events/consent-show/registrations', $this->person('withconsent@example.com'))
+            ->assertCreated()
+            ->assertJsonPath('registration.email', 'withconsent@example.com');
+    }
+
     public function test_registration_enforces_quota_and_close(): void
     {
         $event = Event::factory()->create([
@@ -107,6 +236,7 @@ class ConcertApiTest extends TestCase
             'company' => '',
             'locale' => 'th',
             'seats' => 1,
+            'consent' => true,
         ])->assertCreated()
             ->assertJsonPath('registration.email', 'somchai@example.com')
             ->assertJsonPath('registration.phone', '0812345678')
@@ -413,6 +543,55 @@ class ConcertApiTest extends TestCase
         $this->assertArrayNotHasKey('hidden-draft', $phases->all());
     }
 
+    public function test_public_event_list_filters_by_type_and_paginates(): void
+    {
+        Event::factory()->create([
+            'slug' => 'open-upcoming',
+            'start_at' => now()->addDays(4),
+            'end_at' => now()->addDays(4)->addHours(2),
+            'registration_close_at' => now()->addDays(3),
+        ]);
+        $full = Event::factory()->create([
+            'slug' => 'full-upcoming',
+            'capacity' => 1,
+            'start_at' => now()->addDays(5),
+            'end_at' => now()->addDays(5)->addHours(2),
+            'registration_close_at' => now()->addDays(4),
+        ]);
+        Registration::factory()->create(['event_id' => $full->id]);
+        Event::factory()->create([
+            'slug' => 'ended-show',
+            'start_at' => now()->subDays(2),
+            'end_at' => now()->subDay(),
+            'registration_close_at' => now()->subDays(3),
+        ]);
+        Event::factory()->create([
+            'slug' => 'draft-show',
+            'status' => 'draft',
+        ]);
+
+        $upcoming = $this->getJson('/api/events?locale=th&type=upcoming')->assertOk();
+        $upcomingSlugs = collect($upcoming->json('events'))->pluck('slug');
+        $this->assertTrue($upcomingSlugs->contains('open-upcoming'));
+        $this->assertTrue($upcomingSlugs->contains('full-upcoming'));
+        $this->assertFalse($upcomingSlugs->contains('ended-show'));
+        $this->assertFalse($upcomingSlugs->contains('draft-show'));
+
+        $past = $this->getJson('/api/events?locale=en&type=past')->assertOk();
+        $this->assertSame(['ended-show'], collect($past->json('events'))->pluck('slug')->all());
+        $this->assertSame('en', $past->json('locale'));
+
+        $this->getJson('/api/events?locale=th&type=draft')
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'invalid');
+
+        $page = $this->getJson('/api/events?locale=th&type=upcoming&page=1&per_page=1')->assertOk();
+        $page->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.per_page', 1)
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonCount(1, 'events');
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
@@ -452,6 +631,7 @@ class ConcertApiTest extends TestCase
             'phone' => '0890001122',
             'locale' => 'th',
             'seats' => $seats,
+            'consent' => true,
         ];
     }
 }

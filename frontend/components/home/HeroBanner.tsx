@@ -46,6 +46,8 @@ type FeaturedEvent = {
 };
 
 export function HeroBanner({ event }: { event: FeaturedEvent | null }) {
+  const heading = event?.title || "VibeCheck";
+  const blurb = event?.excerpt?.trim() || "";
   const t = useTranslations("homePage");
   const badges = useTranslations("badges");
   const reduce = useReducedMotion() === true;
@@ -94,11 +96,11 @@ export function HeroBanner({ event }: { event: FeaturedEvent | null }) {
               variants={item}
               className="text-[clamp(2rem,4.2vw,3.75rem)] leading-[1.08] font-extrabold tracking-normal text-balance text-white"
             >
-              {event?.title || "VibeCheck"}
+              {heading}
             </motion.h1>
-            {event?.excerpt ? (
+            {blurb ? (
               <motion.p variants={item} className="mt-4 max-w-xl text-base leading-7 text-white/85 md:text-lg max-sm:text-balance">
-                <ExcerptLines text={event.excerpt} />
+                <ExcerptLines text={blurb} />
               </motion.p>
             ) : null}
             {event ? (

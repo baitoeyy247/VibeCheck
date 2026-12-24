@@ -12,6 +12,7 @@ import { detailPhase, type DetailPhase } from "@/lib/eventPhase";
 import { seatsRemaining } from "@/lib/events";
 import { formatEventWhen, formatRegistrationClose } from "@/lib/formatEventWhen";
 import { pickLocalized, siteContentValue } from "@/lib/localized";
+import { fetchCategories } from "@/lib/backendApi";
 import { getEvents, getSiteContents } from "@/services/api";
 import type { SiteContent } from "@/types/siteContent";
 
@@ -130,8 +131,10 @@ async function EventsListing({ locale }: { locale: Locale }) {
   await connection();
   // eslint-disable-next-line react-hooks/purity -- request time, after connection()
   const now = Date.now();
-  const [events, badges, eventsCopy, format] = await Promise.all([
-    getEvents().catch(() => []),
+  const [upcomingEvents, pastEvents, categories, badges, eventsCopy, format] = await Promise.all([
+    getEvents("upcoming").catch(() => []),
+    getEvents("past").catch(() => []),
+    fetchCategories().catch(() => []),
     getTranslations("badges"),
     getTranslations("events"),
     getFormatter(),
@@ -147,6 +150,7 @@ async function EventsListing({ locale }: { locale: Locale }) {
     return eventsCopy("registrationCloses", parts);
   };
 
+  const events = [...upcomingEvents, ...pastEvents];
   const items: EventsListingItem[] = events.map((event) => {
     const phase = detailPhase(event, now);
     const seats = seatsRemaining(event);
@@ -159,6 +163,7 @@ async function EventsListing({ locale }: { locale: Locale }) {
       closes: closes(event.registration_close_at),
       image: event.cover_image,
       category: event.category,
+      categories: (event.categories ?? [{ slug: event.category }]).map((item) => item.slug),
       tab: phase === "past" ? "past" : "upcoming",
       canRegister: phase === "upcoming",
       seatsRemaining: seats,
@@ -183,7 +188,7 @@ async function EventsListing({ locale }: { locale: Locale }) {
   return (
     <section className="py-8 md:py-12 lg:py-14">
       <Shell>
-        <EventsBrowser events={items} />
+        <EventsBrowser events={items} categories={categories} />
       </Shell>
     </section>
   );

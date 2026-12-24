@@ -8,6 +8,11 @@ import { CategoryDropdown } from "@/components/events/CategoryDropdown";
 import { EventCard } from "@/components/events/EventCard";
 import type { EventCategory } from "@/types/event";
 
+export type EventsListingCategory = {
+  slug: string;
+  name: string;
+};
+
 export type EventsListingItem = {
   id: number;
   slug: string;
@@ -17,6 +22,7 @@ export type EventsListingItem = {
   closes: string;
   image: string;
   category: EventCategory;
+  categories: string[];
   tab: "upcoming" | "past";
   meta: string;
   search: string;
@@ -29,7 +35,13 @@ const tabs = ["upcoming", "past"] as const;
 const pageSize = 9;
 const ease = [0.22, 1, 0.36, 1] as const;
 
-export function EventsBrowser({ events }: { events: EventsListingItem[] }) {
+export function EventsBrowser({
+  events,
+  categories = [],
+}: {
+  events: EventsListingItem[];
+  categories?: EventsListingCategory[];
+}) {
   const t = useTranslations("eventsPage");
   const home = useTranslations("homePage");
   const badges = useTranslations("badges");
@@ -48,7 +60,7 @@ export function EventsBrowser({ events }: { events: EventsListingItem[] }) {
     return events
       .filter((event) => {
         if (event.tab !== tab) return false;
-        if (category !== "all" && event.category !== category) return false;
+        if (category !== "all" && !event.categories.includes(category) && event.category !== category) return false;
         if (needle && !event.search.includes(needle)) return false;
         return true;
       })
@@ -113,7 +125,7 @@ export function EventsBrowser({ events }: { events: EventsListingItem[] }) {
             />
           </div>
           <div className="min-w-0">
-            <CategoryDropdown value={category} onChange={setCategory} />
+            <CategoryDropdown value={category} onChange={setCategory} categories={categories} />
           </div>
           <button
             type="button"
